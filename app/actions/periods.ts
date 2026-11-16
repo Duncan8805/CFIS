@@ -6,8 +6,10 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb, schema } from "@/lib/db";
 import { requireAdmin, requireUser } from "@/lib/auth/session";
-import { getCurrentPeriod, getLatestPeriod, periodLabel, PERIOD_COOKIE } from "@/lib/data/period";
+import { CLOSED_ERROR, getCurrentPeriod, getLatestPeriod, periodLabel, PERIOD_COOKIE } from "@/lib/data/period";
 import { getCalcSettings } from "@/lib/data/settings";
+import { copyRoster, countCarryable } from "@/lib/data/roster";
+import { comparePeriods } from "@/lib/grain/roster";
 import { logError } from "@/lib/log";
 import type { ActionResult } from "./grain";
 
@@ -36,6 +38,8 @@ const NewPeriodSchema = z.object({
   freightPerKg: z.number().min(0, "運費不能是負數").max(1000),
   planKgPerHa: z.number().int().min(0).max(100_000).nullable(),
   guideKgPerHa: z.number().int().min(0).max(100_000).nullable(),
+  /** 把最新一期有繳穀的農民名單帶到新的一期（面積、公斤、入簿留空白） */
+  carryRoster: z.boolean().optional(),
 });
 export type NewPeriodInput = z.infer<typeof NewPeriodSchema>;
 
@@ -53,15 +57,19 @@ export async function getNewPeriodDefaults() {
     planKgPerHa: settings.planKgPerHa,
     guideKgPerHa: settings.guideKgPerHa,
     moistureCount: settings.moistureRates.length,
+    /** 可以帶到新一期的名單有幾列 */
+    rosterCount: await countCarryable(latest.id),
   };
 }
 
 /** 新增期別：計算參數存在新的一期，水分折算率從最新一期複製；建好後切換過去 */
-export async function createPeriod(input: NewPeriodInput): Promise<ActionResult<{ id: number }>> {
+export async function createPeriod(
+  input: NewPeriodInput,
+): Promise<ActionResult<{ id: number; carried: number; carryFailed: boolean }>> {
   const user = await requireAdmin();
   const parsed = NewPeriodSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "資料格式不正確" };
-  const d = parsed.data;
+  const { carryRoster, ...d } = parsed.data;
   const db = getDb();
   try {
     const [exists] = await db
@@ -71,15 +79,31 @@ export async function createPeriod(input: NewPeriodInput): Promise<ActionResult<
       .limit(1);
     if (exists) return { ok: false, error: `${periodLabel(d)}已經有了，可以從「目前期別」切過去` };
 
-    const source = await getCalcSettings(await getLatestPeriod());
+    const sourcePeriod = await getLatestPeriod();
+    const source = await getCalcSettings(sourcePeriod);
     const [{ id }] = await db
       .insert(schema.periods)
       .values({ ...d, moistureRates: source.moistureRates })
       .$returningId();
     await db.insert(schema.auditLogs).values({ userId: user.id, entity: "period", entityId: id, action: "create", changes: d });
-    await rememberPeriod(Number(id), (await getLatestPeriod()).id);
+
+    // 期別已經建好了；名單帶入失敗不要讓整個新增失敗，之後可以在公糧頁各收購點補帶
+    let carried = 0;
+    let carryFailed = false;
+    if (carryRoster) {
+      try {
+        const [created] = await db.select().from(schema.periods).where(eq(schema.periods.id, Number(id))).limit(1);
+        carried = await db.transaction((tx) => copyRoster(tx, sourcePeriod, created, user.id));
+      } catch (err) {
+        logError("createPeriod carryRoster", err);
+        carryFailed = true;
+      }
+    }
+    // 新的一期比原本最新的還新 → 它就是最新的；補建較早的期別時，最新的還是原本那一期
+    const latestId = comparePeriods(d, sourcePeriod) > 0 ? Number(id) : sourcePeriod.id;
+    await rememberPeriod(Number(id), latestId);
     revalidatePath("/", "layout");
-    return { ok: true, data: { id: Number(id) } };
+    return { ok: true, data: { id: Number(id), carried, carryFailed } };
   } catch (err) {
     logError("createPeriod", err);
     return { ok: false, error: "建立失敗，請再試一次" };
@@ -99,6 +123,7 @@ export async function savePeriodCalc(input: z.infer<typeof CalcSchema>): Promise
   const parsed = CalcSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "資料格式不正確" };
   const period = await getCurrentPeriod();
+  if (period.closedAt) return { ok: false, error: CLOSED_ERROR };
   try {
     await getDb().transaction(async (tx) => {
       await tx.update(schema.periods).set(parsed.data).where(eq(schema.periods.id, period.id));
@@ -131,6 +156,7 @@ export async function savePeriodMoisture(rows: { moisture: number; rate: number 
   const parsed = MoistureSchema.safeParse(rows);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "資料格式不正確" };
   const period = await getCurrentPeriod();
+  if (period.closedAt) return { ok: false, error: CLOSED_ERROR };
   const sorted = [...parsed.data].sort((a, b) => a.moisture - b.moisture);
   try {
     await getDb().transaction(async (tx) => {
@@ -144,5 +170,37 @@ export async function savePeriodMoisture(rows: { moisture: number; rate: number 
   } catch (err) {
     logError("savePeriodMoisture", err);
     return { ok: false, error: "儲存失敗，請再試一次" };
+  }
+}
+
+/**
+ * 結案／解鎖一個期別。結案後這一期的公糧、週報表、匯入、計算參數都不能改，
+ * 避免切到舊期別時不小心改到已經對完的帳；要改時管理員可以解鎖。
+ */
+export async function setPeriodClosed(id: number, closed: boolean): Promise<ActionResult<null>> {
+  const user = await requireAdmin();
+  if (!Number.isInteger(id) || typeof closed !== "boolean") return { ok: false, error: "資料格式不正確" };
+  try {
+    const [period] = await getDb().select().from(schema.periods).where(eq(schema.periods.id, id)).limit(1);
+    if (!period) return { ok: false, error: "找不到這個期別" };
+    if (!!period.closedAt === closed) return { ok: true, data: null };
+    await getDb().transaction(async (tx) => {
+      await tx
+        .update(schema.periods)
+        .set({ closedAt: closed ? new Date() : null })
+        .where(eq(schema.periods.id, id));
+      await tx.insert(schema.auditLogs).values({
+        userId: user.id,
+        entity: "period",
+        entityId: id,
+        action: "update",
+        changes: { closed: { from: !closed, to: closed } },
+      });
+    });
+    revalidatePath("/", "layout");
+    return { ok: true, data: null };
+  } catch (err) {
+    logError("setPeriodClosed", err);
+    return { ok: false, error: closed ? "結案失敗，請再試一次" : "解鎖失敗，請再試一次" };
   }
 }

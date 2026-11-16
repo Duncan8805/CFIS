@@ -10,7 +10,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <AppShell
       user={{ displayName: user.displayName, role: user.role }}
       periods={{
-        options: periods.map((p) => ({ id: p.id, label: periodLabel(p) })),
+        options: periods.map((p) => ({ id: p.id, label: periodLabel(p), closed: !!p.closedAt })),
         currentId: current.id,
         latestId: latest.id,
       }}

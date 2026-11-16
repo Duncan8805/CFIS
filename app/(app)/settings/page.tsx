@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { asc } from "drizzle-orm";
+import { asc, count } from "drizzle-orm";
 import { PageHeader } from "@/components/page-header";
 import { requireUser } from "@/lib/auth/session";
 import { getDb, schema } from "@/lib/db";
 import { getCalcSettings } from "@/lib/data/settings";
-import { getCurrentPeriod, periodLabel } from "@/lib/data/period";
+import { getCurrentPeriod, listPeriods, periodLabel } from "@/lib/data/period";
 import { listSites } from "@/lib/data/sites";
 import { SettingsAccounts } from "./settings-accounts";
 import { SettingsCalc } from "./settings-calc";
+import { SettingsPeriods } from "./settings-periods";
 import { SettingsUsers } from "./settings-users";
 
 export const metadata: Metadata = { title: "設定" };
@@ -16,6 +17,7 @@ export const metadata: Metadata = { title: "設定" };
 const SECTIONS = [
   { id: "sites", label: "收購點" },
   { id: "calc", label: "計算參數" },
+  { id: "periods", label: "期別結案" },
   { id: "accounts", label: "農會帳號" },
   { id: "users", label: "使用者" },
 ];
@@ -35,6 +37,11 @@ export default async function SettingsPage() {
 
   const db = getDb();
   const period = await getCurrentPeriod();
+  const [periods, recordCounts] = await Promise.all([
+    listPeriods(),
+    db.select({ periodId: schema.grainRecords.periodId, n: count() }).from(schema.grainRecords).groupBy(schema.grainRecords.periodId),
+  ]);
+  const countByPeriod = new Map(recordCounts.map((r) => [r.periodId, r.n]));
   const [sites, settings, accounts, users] = await Promise.all([
     listSites({ includeInactive: true }),
     getCalcSettings(period),
@@ -96,6 +103,15 @@ export default async function SettingsPage() {
           </Link>
         </section>
         <SettingsCalc settings={settings} periodLabel={periodLabel(period)} />
+        <SettingsPeriods
+          periods={periods.map((p, i) => ({
+            id: p.id,
+            label: periodLabel(p),
+            closed: !!p.closedAt,
+            latest: i === 0,
+            records: countByPeriod.get(p.id) ?? 0,
+          }))}
+        />
         <SettingsAccounts accounts={accounts} />
         <SettingsUsers users={users} currentUserId={user.id} />
       </div>

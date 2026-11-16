@@ -6,7 +6,8 @@ import { getDb, schema } from "@/lib/db";
 import { requireUser } from "@/lib/auth/session";
 import { weeklyColumns } from "@/lib/data/weekly";
 import type { WeeklyPatch, WeeklyRowDto } from "@/lib/weekly/fields";
-import { logError } from "@/lib/log";
+import { logError, safely } from "@/lib/log";
+import { anyWeeklyClosed, CLOSED_ERROR } from "@/lib/data/period";
 import type { ActionResult } from "./grain";
 
 const w = schema.weeklyEntries;
@@ -27,24 +28,31 @@ const PatchSchema = z
   .partial()
   .strict();
 
-async function fetchRow(entryId: number): Promise<WeeklyRowDto | null> {
-  const [row] = await getDb()
-    .select(weeklyColumns)
+/** 讀一筆，順便帶出它那一期有沒有結案（一次查完） */
+async function fetchRow(entryId: number): Promise<{ row: WeeklyRowDto; closed: boolean } | null> {
+  const [found] = await getDb()
+    .select({ ...weeklyColumns, closedAt: schema.periods.closedAt })
     .from(w)
     .innerJoin(g, eq(w.grainRecordId, g.id))
+    .innerJoin(schema.periods, eq(g.periodId, schema.periods.id))
     .where(eq(w.id, entryId))
     .limit(1);
-  return row ?? null;
+  if (!found) return null;
+  const { closedAt, ...row } = found;
+  return { row, closed: closedAt !== null };
 }
 
 export async function updateWeeklyEntry(entryId: number, input: WeeklyPatch): Promise<ActionResult<WeeklyRowDto>> {
-  const user = await requireUser();
   const patch = PatchSchema.safeParse(input);
+  // 登入身分和原本的資料一起查，少等一趟
+  const [user, found] = await Promise.all([requireUser(), Number.isInteger(entryId) ? safely("fetchRow", fetchRow(entryId)) : null]);
   if (!patch.success || !Number.isInteger(entryId)) return { ok: false, error: "資料格式不正確" };
+  if (found === undefined) return { ok: false, error: "儲存失敗，請再試一次" };
 
   try {
-    const before = await fetchRow(entryId);
-    if (!before) return { ok: false, error: "找不到這筆資料，可能已被刪除" };
+    if (!found) return { ok: false, error: "找不到這筆資料，可能已被刪除" };
+    if (found.closed) return { ok: false, error: CLOSED_ERROR };
+    const before = found.row;
     const changes = Object.fromEntries(
       Object.entries(patch.data)
         .filter(([k, v]) => before[k as keyof WeeklyRowDto] !== v)
@@ -56,8 +64,8 @@ export async function updateWeeklyEntry(entryId: number, input: WeeklyPatch): Pr
       await tx.update(w).set({ ...patch.data, updatedBy: user.id }).where(eq(w.id, entryId));
       await tx.insert(schema.auditLogs).values({ userId: user.id, entity: "weekly_entry", entityId: entryId, action: "update", changes });
     });
-    const after = await fetchRow(entryId);
-    return after ? { ok: true, data: after } : { ok: false, error: "儲存後讀不到資料" };
+    // 原本的資料加上這次寫進去的欄位，就是存好之後的樣子，不用再讀一次
+    return { ok: true, data: { ...before, ...patch.data } };
   } catch (err) {
     logError("updateWeeklyEntry", err);
     return { ok: false, error: "儲存失敗，請再試一次" };
@@ -73,11 +81,16 @@ const MoistureSchema = z
 export async function setMoistures(
   items: { entryId: number; moisture: number }[],
 ): Promise<ActionResult<{ entryId: number; moisture: number }[]>> {
-  const user = await requireUser();
   const parsed = MoistureSchema.safeParse(items);
+  const [user, closed] = await Promise.all([
+    requireUser(),
+    parsed.success ? safely("anyWeeklyClosed", anyWeeklyClosed(parsed.data.map((i) => i.entryId))) : false,
+  ]);
   if (!parsed.success) return { ok: false, error: "資料格式不正確" };
+  if (closed === undefined) return { ok: false, error: "水分寫入失敗，資料沒有變動" };
 
   try {
+    if (closed) return { ok: false, error: CLOSED_ERROR };
     await getDb().transaction(async (tx) => {
       // 依水分值分組，每組一個 UPDATE，避免逐筆往返資料庫
       const byValue = new Map<number, number[]>();

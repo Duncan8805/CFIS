@@ -20,6 +20,8 @@ export function NewPeriodForm({ defaults, shared }: { defaults: Defaults; shared
     planKgPerHa: text(defaults.planKgPerHa),
     guideKgPerHa: text(defaults.guideKgPerHa),
   });
+  const [carryRoster, setCarryRoster] = useState(defaults.rosterCount > 0);
+  const [done, setDone] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const label = `${rocYear || "—"} 年第 ${term} 期`;
@@ -34,12 +36,18 @@ export function NewPeriodForm({ defaults, shared }: { defaults: Defaults; shared
       planKgPerHa: optional(form.planKgPerHa),
       guideKgPerHa: optional(form.guideKgPerHa),
     };
+    if (done) return;
     if (Object.values(input).some((v) => v !== null && !Number.isFinite(v))) return setError("請填數字");
     setBusy(true);
     setError(null);
-    const r = await createPeriod(input);
+    const r = await createPeriod({ ...input, carryRoster });
     setBusy(false);
     if (!r.ok) return setError(r.error);
+    if (r.data.carryFailed) {
+      // 期別已經建好，不能再按一次建立；留在這一頁把情況講清楚
+      router.refresh();
+      return setDone(`${label}已經建好了，但名單沒有帶入成功。到「公糧」打開各收購點，按「帶入名單」就可以補帶。`);
+    }
     router.push("/");
     router.refresh();
   };
@@ -65,7 +73,7 @@ export function NewPeriodForm({ defaults, shared }: { defaults: Defaults; shared
           <h1 id="new-period-h" className="text-[22px] font-bold">
             新增期別
           </h1>
-          <p className="mt-1 text-sm text-muted">建好後會自動切換到新的一期，公糧、週報表、收款單從空白開始。</p>
+          <p className="mt-1 text-sm text-muted">建好後會自動切換到新的一期，沒有帶入名單的話，公糧、週報表、收款單從空白開始。</p>
         </div>
         <Link href="/" className="inline-flex min-h-11 shrink-0 items-center rounded-[4px] border border-field bg-white px-3 text-[15px] text-ink hover:border-brand-600">
           關閉
@@ -140,6 +148,30 @@ export function NewPeriodForm({ defaults, shared }: { defaults: Defaults; shared
             </li>
           </ul>
         </section>
+
+        {defaults.rosterCount > 0 && (
+          <label
+            className={`flex cursor-pointer items-start gap-3 rounded-[4px] px-4 py-3 ${
+              carryRoster ? "border-2 border-brand-600 bg-brand-50" : "border border-field"
+            }`}
+          >
+            <input
+              type="checkbox"
+              checked={carryRoster}
+              onChange={(e) => setCarryRoster(e.target.checked)}
+              className="mt-0.5 size-[22px] shrink-0 accent-brand-600"
+            />
+            <span>
+              <span className="font-bold">
+                帶入 {defaults.from} 的農民名單（{defaults.rosterCount.toLocaleString("zh-TW")} 位）
+              </span>
+              <span className="mt-0.5 block text-[14px] text-muted">
+                各收購點先列出 {defaults.from} 有繳穀的農民：姓名、檔號、電話、地址帶過來，面積、公斤、入簿留空白，這一期重新填。這一期沒來的，把那一列刪掉就好。不勾的話，公糧從空白開始。
+              </span>
+            </span>
+          </label>
+        )}
+        {done && <p role="status" className="rounded-[4px] border border-warn-line bg-warn-50 px-3 py-2 text-[15px]">{done}</p>}
         {error && <p role="alert" className="rounded-[4px] border border-red-700 bg-red-50 px-3 py-2 text-[15px] text-red-800">{error}</p>}
       </div>
 
@@ -150,7 +182,7 @@ export function NewPeriodForm({ defaults, shared }: { defaults: Defaults; shared
         </Link>
         <button
           type="button"
-          disabled={busy}
+          disabled={busy || !!done}
           onClick={submit}
           className="h-[46px] rounded-[4px] bg-brand-600 px-[22px] text-[15px] font-bold text-white hover:bg-brand-700 disabled:opacity-50"
         >

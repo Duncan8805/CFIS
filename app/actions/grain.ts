@@ -4,10 +4,10 @@ import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "@/lib/db";
 import { requireUser } from "@/lib/auth/session";
-import { getCurrentPeriod } from "@/lib/data/period";
+import { CLOSED_ERROR, getCurrentPeriod } from "@/lib/data/period";
 import { grainColumns } from "@/lib/data/grain";
 import { resolveFarmer } from "@/lib/data/farmers";
-import { logError } from "@/lib/log";
+import { logError, safely } from "@/lib/log";
 import { FILE_NO_PATTERN, totalKg, type GrainPatch, type GrainRecordDto } from "@/lib/grain/fields";
 
 const g = schema.grainRecords;
@@ -32,9 +32,17 @@ const PatchSchema = z
   .partial()
   .strict();
 
-async function fetchRecord(id: number): Promise<GrainRecordDto | null> {
-  const [row] = await getDb().select(grainColumns).from(g).where(eq(g.id, id)).limit(1);
-  return row ?? null;
+/** 讀一筆，順便帶出它那一期有沒有結案（一次查完，不另外查期別） */
+async function fetchRecord(id: number): Promise<{ record: GrainRecordDto; closed: boolean } | null> {
+  const [row] = await getDb()
+    .select({ ...grainColumns, closedAt: schema.periods.closedAt })
+    .from(g)
+    .innerJoin(schema.periods, eq(g.periodId, schema.periods.id))
+    .where(eq(g.id, id))
+    .limit(1);
+  if (!row) return null;
+  const { closedAt, ...record } = row;
+  return { record, closed: closedAt !== null };
 }
 
 type Tx = Parameters<Parameters<ReturnType<typeof getDb>["transaction"]>[0]>[0];
@@ -64,28 +72,23 @@ const emptyRecord: GrainRecordDto = {
 
 /** 新增一筆（排在最後），週報表同時建立對應的一筆 */
 export async function createGrainRecord(siteId: number, initial: GrainPatch = {}): Promise<ActionResult<GrainRecordDto>> {
-  const user = await requireUser();
   const patch = PatchSchema.safeParse(initial);
+  // 登入身分和期別一起查，少等一趟
+  const [user, period] = await Promise.all([requireUser(), getCurrentPeriod()]);
   if (!patch.success || !Number.isInteger(siteId)) return { ok: false, error: "資料格式不正確" };
-  const period = await getCurrentPeriod();
+  if (period.closedAt) return { ok: false, error: CLOSED_ERROR };
   const db = getDb();
 
   try {
-    const id = await db.transaction(async (tx) => {
+    const record = await db.transaction(async (tx) => {
       const [{ maxSeq }] = await tx
         .select({ maxSeq: sql<number>`coalesce(max(${g.seq}), 0)` })
         .from(g)
         .where(and(eq(g.periodId, period.id), eq(g.siteId, siteId)));
+      const values = { seq: Number(maxSeq) + 1, name: "", ...(await withDerived(tx, null, patch.data)) };
       const [{ id: newId }] = await tx
         .insert(g)
-        .values({
-          periodId: period.id,
-          siteId,
-          seq: Number(maxSeq) + 1,
-          name: "",
-          ...(await withDerived(tx, null, patch.data)),
-          updatedBy: user.id,
-        })
+        .values({ periodId: period.id, siteId, ...values, updatedBy: user.id })
         .$returningId();
       await tx.insert(schema.weeklyEntries).values({ grainRecordId: newId, updatedBy: user.id });
       await tx.insert(schema.auditLogs).values({
@@ -95,10 +98,10 @@ export async function createGrainRecord(siteId: number, initial: GrainPatch = {}
         action: "create",
         changes: patch.data,
       });
-      return newId;
+      // 剛寫進去的內容就是這一筆，不用再讀一次
+      return { ...emptyRecord, ...values, id: Number(newId) } satisfies GrainRecordDto;
     });
-    const record = await fetchRecord(id);
-    return record ? { ok: true, data: record } : { ok: false, error: "新增後讀不到資料" };
+    return { ok: true, data: record };
   } catch (err) {
     logError("createGrainRecord", err);
     return { ok: false, error: "新增失敗，請再試一次" };
@@ -107,18 +110,20 @@ export async function createGrainRecord(siteId: number, initial: GrainPatch = {}
 
 /** 修改一筆的部分欄位；修改紀錄存「改之前 → 改之後」 */
 export async function updateGrainRecord(id: number, input: GrainPatch): Promise<ActionResult<GrainRecordDto>> {
-  const user = await requireUser();
   const patch = PatchSchema.safeParse(input);
+  // 登入身分和原本的資料一起查，少等一趟（沒登入時 requireUser 會直接導去登入頁）
+  const [user, found] = await Promise.all([requireUser(), Number.isInteger(id) ? safely("fetchRecord", fetchRecord(id)) : null]);
   if (!patch.success || !Number.isInteger(id)) return { ok: false, error: "資料格式不正確" };
+  if (found === undefined) return { ok: false, error: "儲存失敗，請再試一次" };
   if (!Object.keys(patch.data).length) {
-    const record = await fetchRecord(id);
-    return record ? { ok: true, data: record } : { ok: false, error: "找不到這筆資料" };
+    return found ? { ok: true, data: found.record } : { ok: false, error: "找不到這筆資料" };
   }
 
   const db = getDb();
   try {
-    const before = await fetchRecord(id);
-    if (!before) return { ok: false, error: "找不到這筆資料，可能已被刪除" };
+    if (!found) return { ok: false, error: "找不到這筆資料，可能已被刪除" };
+    if (found.closed) return { ok: false, error: CLOSED_ERROR };
+    const before = found.record;
     const changes = Object.fromEntries(
       Object.entries(patch.data)
         .filter(([k, v]) => before[k as keyof GrainRecordDto] !== v)
@@ -126,13 +131,14 @@ export async function updateGrainRecord(id: number, input: GrainPatch): Promise<
     );
     if (!Object.keys(changes).length) return { ok: true, data: before };
 
-    await db.transaction(async (tx) => {
+    const after = await db.transaction(async (tx) => {
       const values = await withDerived(tx, before, patch.data);
       await tx.update(g).set({ ...values, updatedBy: user.id }).where(eq(g.id, id));
       await tx.insert(schema.auditLogs).values({ userId: user.id, entity: "grain_record", entityId: id, action: "update", changes });
+      // 原本的資料加上這次寫進去的欄位，就是存好之後的樣子，不用再讀一次
+      return { ...before, ...values } satisfies GrainRecordDto;
     });
-    const after = await fetchRecord(id);
-    return after ? { ok: true, data: after } : { ok: false, error: "儲存後讀不到資料" };
+    return { ok: true, data: after };
   } catch (err) {
     logError("updateGrainRecord", err);
     return { ok: false, error: "儲存失敗，請再試一次" };
@@ -141,12 +147,14 @@ export async function updateGrainRecord(id: number, input: GrainPatch): Promise<
 
 /** 刪除一筆；週報表那一筆會跟著刪除 */
 export async function deleteGrainRecord(id: number): Promise<ActionResult<null>> {
-  const user = await requireUser();
+  const [user, found] = await Promise.all([requireUser(), Number.isInteger(id) ? safely("fetchRecord", fetchRecord(id)) : null]);
   if (!Number.isInteger(id)) return { ok: false, error: "資料格式不正確" };
+  if (found === undefined) return { ok: false, error: "刪除失敗，請再試一次" };
   const db = getDb();
   try {
-    const before = await fetchRecord(id);
-    if (!before) return { ok: true, data: null };
+    if (!found) return { ok: true, data: null };
+    if (found.closed) return { ok: false, error: CLOSED_ERROR };
+    const before = found.record;
     await db.transaction(async (tx) => {
       await tx.delete(g).where(eq(g.id, id));
       await tx.insert(schema.auditLogs).values({ userId: user.id, entity: "grain_record", entityId: id, action: "delete", changes: before });

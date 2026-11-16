@@ -22,12 +22,15 @@ export function GrainCards({
   rows,
   save,
   add,
+  adding,
   remove,
   preview,
 }: {
   rows: Row[];
   save: SaveFn;
   add: () => Promise<GrainRecordDto | null>;
+  /** 正在新增一筆（等伺服器回來） */
+  adding: boolean;
   remove: (id: number) => Promise<boolean>;
   /** 用這一期的參數算利、運費、先付、收（編輯時即時顯示） */
   preview: Preview;
@@ -79,9 +82,10 @@ export function GrainCards({
           const created = await add();
           if (created) setEditingId(created.id);
         }}
-        className="mt-3 min-h-12 w-full rounded-[4px] border border-dashed border-brand-600 bg-white text-[17px] font-bold text-brand-700"
+        disabled={adding}
+        className="mt-3 min-h-12 w-full rounded-[4px] border border-dashed border-brand-600 bg-white text-[17px] font-bold text-brand-700 disabled:opacity-60"
       >
-        ＋ 新增一筆
+        {adding ? "新增中…" : "＋ 新增一筆"}
       </button>
 
       {editing && (

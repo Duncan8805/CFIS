@@ -29,6 +29,13 @@
       "when": 1793503774122,
       "tag": "0003_farmers_file_no_plan_guide",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1794788035500,
+      "tag": "0004_black_namora",
+      "breakpoints": true
     }
   ]
 }

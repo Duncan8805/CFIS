@@ -4,7 +4,7 @@ import { and, asc, count, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/session";
-import { getCurrentPeriod, periodLabel } from "@/lib/data/period";
+import { CLOSED_ERROR, getCurrentPeriod, periodLabel } from "@/lib/data/period";
 import type { SiteConfig } from "@/lib/import/plan";
 import type { GrainRates } from "@/lib/calc";
 import { logError } from "@/lib/log";
@@ -105,6 +105,7 @@ export async function importSite(input: SiteImportInput): Promise<SiteImportResu
 
   const db = getDb();
   const period = await getCurrentPeriod();
+  if (period.closedAt) return { ok: false, error: CLOSED_ERROR };
   const [site] = await db.select().from(schema.sites).where(eq(schema.sites.id, siteId)).limit(1);
   if (!site) return { ok: false, error: "找不到收購點" };
 

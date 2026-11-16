@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { logout } from "@/app/actions/auth";
 import { MOBILE_MORE, MOBILE_TABS, MORE_ICON, NAV_ITEMS, isActive } from "./nav-items";
+import { clearPageCache } from "./clear-page-cache";
+import { DbWarmup } from "./db-warmup";
 import { OfflineBanner } from "./offline-banner";
 import { PastPeriodBanner, PeriodSwitcher, type PeriodOption } from "./period-switcher";
 
@@ -16,7 +18,13 @@ export interface ShellPeriods {
 
 function LogoutButton({ className }: { className: string }) {
   return (
-    <form action={logout}>
+    // 登出前先清掉這台裝置上的頁面快取（裡面有農民個資）；登入頁還會再清一次
+    <form
+      action={async () => {
+        await clearPageCache();
+        await logout();
+      }}
+    >
       <button type="submit" className={className}>
         登出
       </button>
@@ -107,8 +115,9 @@ export function AppShell({
         {switcher("mobile")}
       </header>
 
-      {isPast && current && latest && <PastPeriodBanner current={current} latest={latest} />}
+      {current && latest && (isPast || current.closed) && <PastPeriodBanner current={current} latest={latest} />}
       <OfflineBanner />
+      <DbWarmup />
       <main className="min-w-0 flex-1 px-4 pb-24 pt-4 md:px-7 md:pb-8 md:pt-6 print:p-0">{children}</main>
 
       <nav

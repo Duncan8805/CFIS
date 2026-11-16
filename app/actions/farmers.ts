@@ -104,7 +104,8 @@ export async function updateFarmer(
     let updatedRecords = 0;
     await db.transaction(async (tx) => {
       await tx.update(f).set(changed).where(eq(f.id, id));
-      if (applyToCurrent) {
+      // 作業中那一期已經結案的話，紀錄保留當時的值（跟過去期別一樣）
+      if (applyToCurrent && !latest.closedAt) {
         const scope = and(eq(g.farmerId, id), eq(g.periodId, latest.id));
         const [{ n }] = await tx.select({ n: count() }).from(g).where(scope);
         updatedRecords = n;

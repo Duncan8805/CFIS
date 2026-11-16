@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   createGrainRecord,
@@ -74,6 +74,9 @@ export function GrainSheet({
   const { message: toast, tone, show: showToast, dismiss: dismissToast } = useToast();
   const [focusId, setFocusId] = useState<number | null>(null);
   const [query, setQuery] = useState("");
+  // 新增要等伺服器回來才有這一列；等的時候按鈕顯示「新增中…」，連點也只會新增一筆
+  const [adding, setAdding] = useState(false);
+  const addingRef = useRef(false);
   const {
     rows: records,
     setRows: setRecords,
@@ -87,7 +90,7 @@ export function GrainSheet({
     onError: showToast,
   });
   // 還在存的時候關分頁，先提醒（沒存到的格子由格子自己提醒）
-  useUnsavedGuard(saving.size > 0);
+  useUnsavedGuard(saving.size > 0 || adding);
   // 表格上方「有 N 格沒存到」用（只是計數，存檔照舊由格子處理）
   const failedCells = useFailedCellCount();
 
@@ -171,7 +174,15 @@ export function GrainSheet({
   );
 
   const add = useCallback(async () => {
-    const result = await createGrainRecord(site.id).catch(() => ({ ok: false as const, error: "沒新增成功：網路可能斷了，請再按一次新增" }));
+    if (addingRef.current) return null;
+    addingRef.current = true;
+    setAdding(true);
+    const result = await createGrainRecord(site.id)
+      .catch(() => ({ ok: false as const, error: "沒新增成功：網路可能斷了，請再按一次新增" }))
+      .finally(() => {
+        addingRef.current = false;
+        setAdding(false);
+      });
     if (!result.ok) {
       showToast(result.error);
       return null;
@@ -287,9 +298,10 @@ export function GrainSheet({
             <button
               type="button"
               onClick={add}
+              disabled={adding}
               className={`${buttonClass.primary} hidden md:inline-flex`}
             >
-              ＋ 新增一筆
+              {adding ? "新增中…" : "＋ 新增一筆"}
             </button>
           </>
         }
@@ -328,7 +340,7 @@ export function GrainSheet({
       </datalist>
 
       <SaveStatus
-        saving={saving.size > 0}
+        saving={saving.size > 0 || adding}
         failed={failedCells.count}
         hint="方向鍵移動・Enter 往下・Esc 取消・離開格子自動儲存"
       />
@@ -340,6 +352,7 @@ export function GrainSheet({
             filtered={!!q}
             save={save}
             add={add}
+            adding={adding}
             remove={remove}
             focusId={focusId}
             onFocused={() => setFocusId(null)}
@@ -356,7 +369,7 @@ export function GrainSheet({
           <GrainCards
             rows={shown}
             save={save}
-            add={add}
+            add={add} adding={adding}
             remove={remove}
             preview={(r) =>
               calcGrain(

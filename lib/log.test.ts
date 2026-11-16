@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { logError } from "./log";
+import { logError, safely } from "./log";
 
 describe("logError", () => {
   it("記錄資料庫錯誤訊息，不記 SQL 參數", () => {
@@ -13,6 +13,19 @@ describe("logError", () => {
     expect(logged).toContain("Duplicate entry");
     expect(logged).toContain("Failed query");
     expect(logged).not.toContain("pbkdf2$secret");
+    spy.mockRestore();
+  });
+});
+
+describe("safely", () => {
+  it("查詢成功就回傳結果", async () => {
+    expect(await safely("x", Promise.resolve(42))).toBe(42);
+  });
+
+  it("查詢失敗時記下來、回傳 undefined，不往外丟", async () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await safely("讀一筆", Promise.reject(new Error("連不到資料庫")))).toBeUndefined();
+    expect(spy).toHaveBeenCalledWith("[讀一筆]", "連不到資料庫");
     spy.mockRestore();
   });
 });

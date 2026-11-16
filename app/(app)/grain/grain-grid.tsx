@@ -56,6 +56,7 @@ export function GrainGrid({
   filtered,
   save,
   add,
+  adding,
   remove,
   focusId,
   onFocused,
@@ -65,6 +66,8 @@ export function GrainGrid({
   filtered: boolean;
   save: SaveFn;
   add: () => Promise<unknown>;
+  /** 正在新增一筆（等伺服器回來） */
+  adding: boolean;
   remove: (id: number) => Promise<boolean>;
   focusId: number | null;
   onFocused: () => void;
@@ -190,8 +193,13 @@ export function GrainGrid({
             <tr>
               <td className="border border-line-soft bg-panel" />
               <td colSpan={COLUMNS.length + 1} className="border border-line-soft px-2 py-1">
-                <button type="button" onClick={add} className="min-h-10 rounded-[4px] px-2 font-bold text-brand-600 hover:bg-brand-50 hover:text-brand-700">
-                  ＋ 新增一筆
+                <button
+                  type="button"
+                  onClick={add}
+                  disabled={adding}
+                  className="min-h-10 rounded-[4px] px-2 font-bold text-brand-600 hover:bg-brand-50 hover:text-brand-700 disabled:text-muted"
+                >
+                  {adding ? "新增中…" : "＋ 新增一筆"}
                 </button>
                 <span className="ml-3 text-[14px] text-muted">或在最後一列按 Enter</span>
               </td>

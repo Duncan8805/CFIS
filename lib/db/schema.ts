@@ -45,6 +45,8 @@ export const periods = mysqlTable(
     guideKgPerHa: int("guide_kg_per_ha"),
     /** 這一期的水分折算率表 [{ moisture, rate }]；空白時用 moisture_rates 表 */
     moistureRates: json("moisture_rates").$type<{ moisture: number; rate: number }[]>(),
+    /** 結案時間：有值表示這一期已結案，公糧、週報表、計算參數都不能再改（管理員可以解鎖） */
+    closedAt: timestamp("closed_at"),
     ...timestamps,
   },
   (t) => [uniqueIndex("periods_year_term").on(t.rocYear, t.term)],
@@ -187,6 +189,10 @@ export const users = mysqlTable(
     passwordHash: varchar("password_hash", { length: 255 }).notNull(),
     role: mysqlEnum("role", ["admin", "staff"]).notNull().default("staff"),
     active: boolean("active").notNull().default(true),
+    /** 連續登入失敗次數；登入成功或鎖定後歸零 */
+    failedLogins: int("failed_logins").notNull().default(0),
+    /** 連續失敗太多次時鎖到這個時間，之前都不能登入 */
+    lockedUntil: timestamp("locked_until"),
     ...timestamps,
   },
   (t) => [uniqueIndex("users_username").on(t.username)],

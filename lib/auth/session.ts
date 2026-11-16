@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { and, eq, gt } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -39,7 +40,8 @@ export async function createSession(userId: number): Promise<void> {
   });
 }
 
-export async function getCurrentUser(): Promise<CurrentUser | null> {
+// 版面和頁面都會問「現在是誰」；同一個請求只查一次
+export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const [row] = await getDb()
@@ -60,7 +62,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     )
     .limit(1);
   return row ?? null;
-}
+});
 
 /** 頁面與 server action 用：沒登入就導到登入頁 */
 export async function requireUser(): Promise<CurrentUser> {

@@ -8,6 +8,8 @@ import { switchPeriod } from "@/app/actions/periods";
 export interface PeriodOption {
   id: number;
   label: string;
+  /** 已結案：只能看，不能改 */
+  closed?: boolean;
 }
 
 /**
@@ -135,10 +137,11 @@ export function PeriodSwitcher({
   );
 }
 
-/** 看過去期別時，每一頁上方的提示列 */
+/** 看過去期別、或這一期已結案時，每一頁上方的提示列 */
 export function PastPeriodBanner({ current, latest }: { current: PeriodOption; latest: PeriodOption }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const isPast = current.id !== latest.id;
   return (
     <div role="status" className="no-print flex flex-wrap items-center gap-3 border-b-2 border-warn-500 bg-warn-100 px-4 py-3 text-warn-800 md:px-7">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="size-5 shrink-0" aria-hidden="true">
@@ -146,21 +149,31 @@ export function PastPeriodBanner({ current, latest }: { current: PeriodOption; l
         <path d="M12 7v6M12 16.5v.5" />
       </svg>
       <span className="min-w-60 flex-1 text-[15px] text-ink">
-        <b>你正在看 {current.label}</b>（目前作業中的是 {latest.label}）。這裡的修改會改到{current.label.replace(/^\d+ 年/, "")}的帳。
+        {current.closed ? (
+          <>
+            <b>{current.label}已經結案</b>，只能看和列印，不能修改。要改的話，請管理員到「設定 → 期別結案」解鎖。
+          </>
+        ) : (
+          <>
+            <b>你正在看 {current.label}</b>（目前作業中的是 {latest.label}）。這裡的修改會改到{current.label.replace(/^\d+ 年/, "")}的帳。
+          </>
+        )}
       </span>
-      <button
-        type="button"
-        disabled={pending}
-        onClick={() =>
-          startTransition(async () => {
-            const r = await switchPeriod(latest.id);
-            if (r.ok) router.refresh();
-          })
-        }
-        className="min-h-11 rounded-[4px] bg-brand-600 px-4 text-[15px] font-bold text-white hover:bg-brand-700 disabled:opacity-50"
-      >
-        {pending ? "切換中…" : `回到 ${latest.label}`}
-      </button>
+      {isPast && (
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() =>
+            startTransition(async () => {
+              const r = await switchPeriod(latest.id);
+              if (r.ok) router.refresh();
+            })
+          }
+          className="min-h-11 rounded-[4px] bg-brand-600 px-4 text-[15px] font-bold text-white hover:bg-brand-700 disabled:opacity-50"
+        >
+          {pending ? "切換中…" : `回到 ${latest.label}`}
+        </button>
+      )}
     </div>
   );
 }

@@ -11,3 +11,15 @@ export function logError(label: string, err: unknown) {
   }
   console.error(`[${label}]`, messages.join(" ← "));
 }
+
+/**
+ * 查詢失敗時記下來並回傳 undefined，不往外丟。
+ * 給「跟 requireUser 同時跑」的查詢用：兩個一起等可以少等一趟資料庫，
+ * 但查詢的錯誤不能蓋過 requireUser 的導向登入頁。
+ */
+export function safely<T>(label: string, query: Promise<T>): Promise<T | undefined> {
+  return query.catch((err) => {
+    logError(label, err);
+    return undefined;
+  });
+}

@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
 import { SitePicker } from "@/components/site-picker";
 import { requireUser } from "@/lib/auth/session";
-import { getCurrentPeriod, periodLabel } from "@/lib/data/period";
+import { getCurrentPeriod, listPeriods, periodLabel } from "@/lib/data/period";
+import { countCarryable } from "@/lib/data/roster";
+import { previousPeriod } from "@/lib/grain/roster";
+import { CarryRoster } from "./carry-roster";
 import { countBySite, listGrainRecords } from "@/lib/data/grain";
 import { listFarmers } from "@/lib/data/farmers";
 import { getCalcSettings } from "@/lib/data/settings";
@@ -23,6 +26,10 @@ export default async function GrainPage({ searchParams }: { searchParams: Promis
     getCalcSettings(period),
   ]);
 
+  // 這個收購點這一期還是空的 → 看上一期有沒有名單可以帶進來
+  const prev = records.length === 0 && !period.closedAt ? previousPeriod(period, await listPeriods()) : null;
+  const carryable = prev ? await countCarryable(prev.id, site.id) : 0;
+
   return (
     <SitePicker
       basePath="/grain"
@@ -30,6 +37,7 @@ export default async function GrainPage({ searchParams }: { searchParams: Promis
       activeId={site.id}
       canManage={user.role === "admin"}
     >
+      {prev && carryable > 0 && <CarryRoster siteId={site.id} siteName={site.name} from={periodLabel(prev)} count={carryable} />}
       <GrainSheet
         key={`${period.id}-${site.id}`}
         site={{ id: site.id, name: site.name, roundingMode: site.roundingMode }}

@@ -7,6 +7,10 @@ export default defineConfig({
     // 本機 workerd 目前最新只支援到 2026-10-30
     compatibilityDate: "2026-10-30",
     compatibilityFlags: ["nodejs_compat"],
+    // Smart Placement：存一格要來回資料庫（TiDB，AWS 東京）好幾趟，
+    // 讓 Cloudflare 把 Worker 放到離資料庫近的機房，每一趟就從幾十毫秒變成幾毫秒。
+    // 部署後要有一些流量、過十幾分鐘才會生效。
+    placement: { mode: "smart" },
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { asc } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { DEFAULT_GRAIN_RATES, DEFAULT_MOISTURE_RATES, type GrainRates, type MoistureRate } from "@/lib/calc";
@@ -28,7 +29,7 @@ function asNumber(value: unknown, fallback: number): number {
  * 某一期的計算參數：每分利、每公斤運費、水分折算率、每公頃計畫／輔導收購量。
  * 期別上沒填的（第一期建立時還沒有這些欄位）沿用系統設定。
  */
-export async function getCalcSettings(period: Period): Promise<CalcSettings> {
+export const getCalcSettings = cache(async (period: Period): Promise<CalcSettings> => {
   const db = getDb();
   const [rows, rates] = await Promise.all([
     db.select().from(schema.settings),
@@ -51,4 +52,4 @@ export async function getCalcSettings(period: Period): Promise<CalcSettings> {
     guideKgPerHa: period.guideKgPerHa,
     vendorName: typeof vendor === "string" && vendor.trim() ? vendor : "長富",
   };
-}
+});

@@ -244,7 +244,8 @@ export async function resetPassword(input: z.infer<typeof ResetSchema>): Promise
     await getDb().transaction(async (tx) => {
       await tx
         .update(schema.users)
-        .set({ passwordHash: await hashPassword(parsed.data.password) })
+        // 重設密碼同時解除登入鎖定
+        .set({ passwordHash: await hashPassword(parsed.data.password), failedLogins: 0, lockedUntil: null })
         .where(eq(schema.users.id, parsed.data.id));
       if (parsed.data.id !== user.id) await tx.delete(schema.sessions).where(eq(schema.sessions.userId, parsed.data.id));
       await tx.insert(schema.auditLogs).values({ userId: user.id, entity: "user", entityId: parsed.data.id, action: "update", changes: { password: "reset" } });

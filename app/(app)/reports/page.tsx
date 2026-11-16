@@ -6,6 +6,11 @@ import { periodSummary, type PeriodSummary } from "@/lib/data/summary";
 import { getCalcSettings } from "@/lib/data/settings";
 import { prepaidRows } from "@/lib/data/prepaid";
 import { PrepaidSimulator } from "./prepaid-sim";
+import { ExportButton } from "./export-button";
+import { RetentionSection } from "./retention-section";
+import { farmerRows } from "@/lib/data/retention";
+import { retention } from "@/lib/calc/retention";
+import { previousPeriod } from "@/lib/grain/roster";
 import { PrintButton, SiteTable, TrendChart, type SiteRow, type TrendPoint } from "./reports-client";
 
 export const metadata: Metadata = { title: "報表" };
@@ -35,8 +40,16 @@ export default async function ReportsPage() {
     await Promise.all(upTo.map(async (p) => [p.id, await periodSummary(p, sites)] as const)),
   );
   const summary = summaries.get(period.id)!;
-  const calc = await getCalcSettings(period);
+  // 互不相依的查詢一起送出去，不要一個等一個
+  const prevPeriod = previousPeriod(period, periods);
+  const [calc, curFarmers, prevFarmers] = await Promise.all([
+    getCalcSettings(period),
+    farmerRows(period.id),
+    prevPeriod ? farmerRows(prevPeriod.id) : null,
+  ]);
   const simRows = await prepaidRows(period, sites, calc);
+  // 農民留存：跟緊接在前面的那一期比
+  const retentionData = prevFarmers ? retention(prevFarmers, curFarmers) : null;
   const perHa = (calc.planKgPerHa ?? 0) + (calc.guideKgPerHa ?? 0);
   const planNote = perHa ? `每公頃 ${fmt(perHa)} 公斤` : null;
   const t = summary.totals;
@@ -109,7 +122,12 @@ export default async function ReportsPage() {
       <PageHeader
         title="報表"
         context={`${periodLabel(period)}・${summary.sites.filter((s) => s.count > 0).length} 個收購點・${fmt(t.count)} 筆`}
-        actions={<PrintButton />}
+        actions={
+          <>
+            <ExportButton />
+            <PrintButton />
+          </>
+        }
       />
 
       <section aria-label="本期金額" className="grid grid-cols-2 gap-px overflow-hidden rounded-[4px] border border-line bg-line-soft lg:grid-cols-3">
@@ -220,6 +238,29 @@ export default async function ReportsPage() {
           </div>
         </div>
         <p className="mt-3 text-[13px] text-muted">要看某一位農民歷期的繳穀紀錄，到「農民」用檔號或姓名找。</p>
+      </section>
+
+      <section aria-labelledby="retention-h" className={card}>
+        {retentionData && prevPeriod && retentionData.prevCount > 0 ? (
+          <RetentionSection
+            data={retentionData}
+            current={periodLabel(period)}
+            previous={periodLabel(prevPeriod)}
+            sites={sites.map((x) => ({ id: x.id, name: x.name }))}
+            inProgress={period.id === periods[0]?.id && !period.closedAt}
+          />
+        ) : (
+          <>
+            <h2 id="retention-h" className="text-[16px] font-bold">
+              農民留存
+            </h2>
+            <p className="mt-2 text-[15px] text-muted">
+              {prevPeriod
+                ? `${periodLabel(prevPeriod)}沒有公斤資料，沒辦法比較。`
+                : `${periodLabel(period)}之前沒有更早的期別。有兩期以上的資料後，這裡會列出上一期的農民這一期有沒有回來。`}
+            </p>
+          </>
+        )}
       </section>
     </div>
   );
