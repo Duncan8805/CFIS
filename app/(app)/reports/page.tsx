@@ -72,12 +72,6 @@ export default async function ReportsPage() {
   const weekTotal = weekList.reduce((n, w) => n + w.kg, 0);
   const topWeeks = [...weekList].sort((a, b) => b.kg - a.kg).slice(0, 2);
 
-  // 水分分布
-  const moist = new Map<number, number>();
-  for (const w of summary.weekly) if (w.moisture !== null) moist.set(w.moisture, (moist.get(w.moisture) ?? 0) + 1);
-  const moistList = [...moist.entries()].sort(([a], [b]) => a - b);
-  const moistMax = Math.max(1, ...moistList.map(([, n]) => n));
-  const moistCount = moistList.reduce((n, [, c]) => n + c, 0);
 
   // 農民集中度
   const fk = [...summary.farmerKg].sort((a, b) => b - a);
@@ -149,7 +143,6 @@ export default async function ReportsPage() {
         )}
       </section>
 
-      <div className="grid gap-5 lg:grid-cols-[3fr_2fr]">
         <section aria-labelledby="week-h" className={card}>
           <h2 id="week-h" className="text-[16px] font-bold">
             每週進倉公斤
@@ -169,18 +162,6 @@ export default async function ReportsPage() {
             <p className="mt-6 text-[15px] text-muted">週報表還沒有填進倉日期</p>
           )}
         </section>
-        <section aria-labelledby="moist-h" className={card}>
-          <h2 id="moist-h" className="text-[16px] font-bold">
-            水分分布
-          </h2>
-          <p className="text-[13px] text-muted">週報表 {fmt(moistCount)} 筆的水分</p>
-          {moistList.length ? (
-            <Bars items={moistList.map(([m, n]) => ({ label: `${m}%`, value: n, text: fmt(n) }))} max={moistMax} />
-          ) : (
-            <p className="mt-6 text-[15px] text-muted">週報表還沒有填水分</p>
-          )}
-        </section>
-      </div>
 
       <section aria-labelledby="site-h" className={`${card} !p-0 overflow-hidden`}>
         <div className="flex flex-wrap items-baseline gap-3 border-b border-line bg-head px-4 py-2.5">

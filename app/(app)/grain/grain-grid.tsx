@@ -9,7 +9,7 @@ import { fmt, type Row, type SaveFn } from "./grain-sheet";
 // 電腦版：像 Excel 的表格，欄位照農會核定通知單的順序。
 // 方向鍵移動、Enter 往下（最後一列再按就新增一筆）、Shift+Enter 往上、Esc 取消；離開格子就自動儲存。
 
-type CalcKey = "kg" | "interest" | "freight" | "prepaid";
+type CalcKey = "kg" | "interest" | "freight" | "prepaid" | "collect";
 type Column =
   | { kind: "edit"; field: EditableField; label: string; sub?: string; numeric?: boolean; list?: string; className?: string }
   | { kind: "calc"; key: CalcKey; label: string; sub?: string };
@@ -17,6 +17,8 @@ type Column =
 const COLUMNS: Column[] = [
   { kind: "edit", field: "fileNo", label: "檔號", list: "farmer-file-nos", className: "tabular w-[112px] text-brand-700 font-medium" },
   { kind: "edit", field: "code", label: "編號", className: "tabular w-16 text-muted" },
+  // 「扣」單獨一欄放在姓名前面（原本是在「收」欄打字）；有填的那一筆不算 收
+  { kind: "edit", field: "collect", label: "扣", sub: "有扣才填", className: "w-[76px] font-bold text-warn-700" },
   { kind: "edit", field: "name", label: "姓名", list: "farmer-names", className: "font-medium" },
   { kind: "edit", field: "phone", label: "電話", className: "tabular text-ink-2" },
   { kind: "edit", field: "fen", label: "分", sub: "核定面積", numeric: true, className: "tabular w-[88px]" },
@@ -27,28 +29,34 @@ const COLUMNS: Column[] = [
   { kind: "calc", key: "freight", label: "運費" },
   { kind: "calc", key: "prepaid", label: "先付" },
   { kind: "edit", field: "deposit", label: "入簿", numeric: true, className: "tabular w-[104px]" },
-  { kind: "edit", field: "collect", label: "收", sub: "可填「扣」", numeric: true, className: "tabular w-[104px]" },
+  { kind: "calc", key: "collect", label: "收", sub: "入簿－先付" },
   { kind: "edit", field: "address", label: "地址", className: "min-w-48 text-muted" },
 ];
 const EDIT_FIELDS = COLUMNS.filter((c) => c.kind === "edit").map((c) => c.field);
 
 // 表頭上面一排：說明每一組欄位從哪裡來
 const GROUPS: { label: string; span: number; calc?: boolean }[] = [
-  { label: "農民", span: 4 },
+  { label: "農民", span: 5 },
   { label: "照農會核定通知單輸入", span: 3 },
   { label: "自動計算", span: 4, calc: true },
   { label: "輸入", span: 1 },
   { label: "自動", span: 1, calc: true },
   { label: "", span: 2 },
 ];
-const GROUP_START = new Set([5, 8, 12, 13, 14]); // 這些欄（含 # 欄的索引）左邊畫深一點的分隔線
+const GROUP_START = new Set([6, 9, 13, 14, 15]); // 這些欄（含 # 欄的索引）左邊畫深一點的分隔線
 
 const GRID_ID = "grain";
 // 每一格都有格線（像試算表）；欄位分組的地方用深一點的線
 const cellLine = (i: number) => (GROUP_START.has(i) ? "border border-line-soft border-l-line" : "border border-line-soft");
 
-function calcValue(row: Row, key: CalcKey) {
-  return key === "kg" ? row.record.kg : row.calc[key];
+/** 自動計算欄顯示的文字。收：有扣顯示「扣」、入簿還沒填顯示「—」 */
+function calcText(row: Row, key: CalcKey): string {
+  if (key === "kg") return fmt(row.record.kg);
+  if (key === "collect") {
+    if (row.calc.collectText) return "扣";
+    return row.record.deposit === null ? "—" : fmt(row.calc.collect);
+  }
+  return fmt(row.calc[key]);
 }
 
 export function GrainGrid({
@@ -84,9 +92,11 @@ export function GrainGrid({
 
   return (
     <section aria-label="公糧表" className="overflow-hidden rounded-[4px] border border-line bg-white">
-      <div className="overflow-x-auto">
-        <table data-grid={GRID_ID} className="w-full min-w-[1240px] border-collapse whitespace-nowrap text-[15px]">
-          <thead>
+      {/* 表格自己上下左右捲動：標頭固定在上面、合計固定在下面，往下滑也看得到每一欄要填什麼。
+          scroll-padding 讓方向鍵移動時，格子不會被固定的標頭、合計蓋住 */}
+      <div className="max-h-[calc(100dvh-4.5rem)] overflow-auto scroll-pb-14 scroll-pt-24">
+        <table data-grid={GRID_ID} className="w-full min-w-[1300px] border-collapse whitespace-nowrap text-[15px]">
+          <thead className="sticky top-0 z-10 shadow-[0_2px_0_var(--color-line)]">
             <tr className="bg-head text-[13px] text-ink-2">
               <th className="border border-line-soft" />
               {GROUPS.map((g, i) => (
@@ -102,15 +112,17 @@ export function GrainGrid({
             <tr className="border-b-2 border-line bg-head text-[15px] text-ink">
               <th className="w-10 border border-line-soft px-1 py-1.5 text-[13px] font-medium text-muted">#</th>
               {COLUMNS.map((c, i) => {
-                const calc = c.kind === "calc" || (c.kind === "edit" && c.field === "collect");
+                const calc = c.kind === "calc";
                 return (
                   <th
                     key={c.label}
                     className={`px-2 py-1.5 align-bottom ${cellLine(i + 1)} ${
                       (c.kind === "edit" && c.numeric) || c.kind === "calc" ? "text-right" : "text-left"
                     } ${calc ? "bg-line-soft" : ""} ${
-                      c.kind === "calc" && c.key !== "kg" ? "font-medium text-ink-2" : "font-bold"
-                    } ${c.kind === "edit" && (c.field === "fileNo" || c.field === "collect") ? "text-brand-700" : ""}`}
+                      c.kind === "calc" && c.key !== "kg" && c.key !== "collect" ? "font-medium text-ink-2" : "font-bold"
+                    } ${(c.kind === "edit" && c.field === "fileNo") || (c.kind === "calc" && c.key === "collect") ? "text-brand-700" : ""} ${
+                      c.kind === "edit" && c.field === "collect" ? "text-warn-700" : ""
+                    }`}
                   >
                     {c.label}
                     {c.sub && <div className="text-[13px] font-normal text-muted">{c.sub}</div>}
@@ -128,13 +140,17 @@ export function GrainGrid({
                 </td>
                 {COLUMNS.map((c, i) => {
                   if (c.kind === "calc") {
-                    const v = calcValue(row, c.key);
+                    const tone =
+                      c.key === "collect"
+                        ? row.calc.collectText
+                          ? "bg-warn-50 font-bold text-warn-700"
+                          : "bg-brand-50 font-bold text-brand-700"
+                        : c.key === "kg"
+                          ? "bg-calc font-medium text-ink"
+                          : "bg-calc text-ink-2";
                     return (
-                      <td
-                        key={c.key}
-                        className={`tabular bg-calc px-2 text-right ${cellLine(i + 1)} ${c.key === "kg" ? "font-medium text-ink" : "text-ink-2"}`}
-                      >
-                        {fmt(v)}
+                      <td key={c.key} className={`tabular px-2 text-right ${cellLine(i + 1)} ${tone}`}>
+                        {calcText(row, c.key)}
                       </td>
                     );
                   }
@@ -143,17 +159,11 @@ export function GrainGrid({
                   const split = field === "plan" || field === "guide";
                   // 舊 Excel 匯入、只有公斤的資料：計畫／輔導顯示「—」
                   const placeholder =
-                    field === "collect"
-                      ? row.record.deposit === null
-                        ? "—"
-                        : fmt(row.calc.collect)
-                      : split && row.record.planKg === null && row.record.guideKg === null && row.record.kg !== null
-                        ? "—"
-                        : undefined;
+                    split && row.record.planKg === null && row.record.guideKg === null && row.record.kg !== null ? "—" : undefined;
                   return (
                     <td
                       key={field}
-                      className={`p-0 ${cellLine(i + 1)} ${field === "collect" ? "bg-brand-50 font-bold text-brand-700 [&_input]:placeholder:text-brand-700" : ""} ${c.className ?? ""}`}
+                      className={`p-0 ${cellLine(i + 1)} ${field === "collect" && row.record.collectOverride ? "bg-warn-50" : ""} ${c.className ?? ""}`}
                     >
                       <GridCell
                         gridId={GRID_ID}
@@ -206,10 +216,10 @@ export function GrainGrid({
             </tr>
           </tbody>
           {rows.length > 0 && (
-            <tfoot>
+            <tfoot className="sticky bottom-0 z-10 shadow-[0_-2px_0_var(--color-line)]">
               <tr className="border-t-2 border-line bg-head font-bold [&>td]:border [&>td]:border-line">
                 <td />
-                <td colSpan={4} className="px-2 py-2.5">
+                <td colSpan={5} className="px-2 py-2.5">
                   {filtered ? "搜尋結果合計" : "總合計"}
                   <span className="tabular ml-3 text-[14px] font-normal text-ink-2">
                     {rows.length} 筆{!filtered && `・${Math.ceil(rows.length / ROWS_PER_PAGE)} 頁`}

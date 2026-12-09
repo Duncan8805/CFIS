@@ -19,6 +19,8 @@ export default defineConfig({
     env: {
       ASSETS: bindings.assets(),
       DATABASE_URL: bindings.secret(),
+      // 拍照辨識核定通知單用（Claude API）；沒設定時拍照辨識會提示要設定，其他功能照常
+      ANTHROPIC_API_KEY: bindings.secret(),
     },
   }),
 });

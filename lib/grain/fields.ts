@@ -56,7 +56,7 @@ export const FIELD_LABEL: Record<EditableField, string> = {
   plan: "計畫收購",
   guide: "輔導收購",
   deposit: "入簿",
-  collect: "收",
+  collect: "扣",
   address: "地址",
 };
 
@@ -94,9 +94,9 @@ export function parseField(field: EditableField, raw: string): ParseResult {
     case "name":
       return { ok: true, patch: { name: text } };
     case "collect": {
-      // 收 是計算欄；只能填文字（扣、5/24扣），清空就恢復自動計算
+      // 扣：只能填文字（扣、5/24扣）；有填的那一筆不算收，清空就恢復計算收
       if (text && parseNumber(text) !== "invalid") {
-        return { ok: false, error: "收會自動計算，這格只能填文字（例如：扣），清空就恢復計算" };
+        return { ok: false, error: "「扣」這一格填文字（例如：扣、5/24扣），不能填數字；收會自動計算" };
       }
       return { ok: true, patch: { collectOverride: text || null } };
     }

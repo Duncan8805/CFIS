@@ -12,15 +12,15 @@ const GRID_ID = "weekly";
 
 type Column =
   | { kind: "edit"; field: WeeklyField; label: string; width: string; numeric?: boolean; placeholder?: string }
-  | { kind: "info"; key: "name" | "kg" | "wet" | "rate"; label: string; width: string; printHidden?: boolean };
+  | { kind: "info"; key: "name" | "kg" | "wet" | "rate"; label: string; width: string };
 
 const COLUMNS: Column[] = [
   { kind: "edit", field: "intakeDate", label: "濕穀進儲日期", width: "w-28 min-w-28", placeholder: "例：6/28" },
   { kind: "info", key: "name", label: "繳穀農民", width: "min-w-28" },
-  { kind: "info", key: "kg", label: "公斤", width: "w-20 min-w-20", printHidden: true },
+  { kind: "info", key: "kg", label: "公斤", width: "w-20 min-w-20" },
   { kind: "info", key: "wet", label: "濕稻穀數量", width: "w-24 min-w-24" },
   { kind: "edit", field: "moisture", label: "水分", width: "w-16 min-w-16", numeric: true },
-  { kind: "info", key: "rate", label: "濕稻穀折算", width: "w-20 min-w-20", printHidden: true },
+  { kind: "info", key: "rate", label: "濕稻穀折算", width: "w-20 min-w-20" },
   { kind: "edit", field: "sellTo", label: "預計繳售公糧業者名稱", width: "w-36 min-w-36" },
   { kind: "edit", field: "plannedSellDate", label: "預定繳售日期", width: "w-28 min-w-28" },
   { kind: "edit", field: "remark", label: "備註", width: "min-w-56" },
@@ -40,8 +40,9 @@ function infoValue(r: WRow, key: "name" | "kg" | "wet" | "rate") {
   }
 }
 
-export function WeeklyGrid({ rows, save, printMode }: { rows: WRow[]; save: WeeklySaveFn; printMode: boolean }) {
-  const columns = COLUMNS.filter((c) => !(printMode && c.kind === "info" && c.printHidden));
+// 畫面上一律顯示全部欄位；列印用的是 weekly-print.tsx 的版面，那邊已經拿掉「公斤」與「濕稻穀折算」
+export function WeeklyGrid({ rows, save }: { rows: WRow[]; save: WeeklySaveFn }) {
+  const columns = COLUMNS;
   let pageKg = 0;
   let pageWet = 0;
 
@@ -59,9 +60,10 @@ export function WeeklyGrid({ rows, save, printMode }: { rows: WRow[]; save: Week
   );
 
   return (
-    <div className="overflow-x-auto rounded-[4px] border border-line bg-white">
+    // 表格自己上下左右捲動，標頭固定在上面：往下滑也看得到每一欄要填什麼
+    <div className="max-h-[calc(100dvh-4.5rem)] overflow-auto scroll-pt-14 rounded-[4px] border border-line bg-white">
       <table data-grid={GRID_ID} className="w-full min-w-[1040px] border-collapse text-[15px]">
-        <thead className="bg-head text-[15px]">
+        <thead className="sticky top-0 z-10 bg-head text-[15px] shadow-[0_2px_0_var(--color-line)]">
           <tr className="border-b-2 border-line">
             <th className="w-10 border border-line-soft px-1 py-2 text-[13px] font-medium text-muted">#</th>
             {columns.map((c) => (

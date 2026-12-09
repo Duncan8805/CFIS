@@ -266,3 +266,68 @@ body {
 .weekly-print tr.total td {
   font-weight: bold;
 }
+
+/* 公糧表列印：A4 橫印（欄位多），每 26 筆一頁。
+   用具名的 page，週報表照樣是直印 */
+@page grain {
+  size: A4 landscape;
+  margin: 10mm 10mm 11mm;
+}
+.grain-print {
+  font-family: "DFKai-SB", "BiauKai", "標楷體", "Kaiti TC", serif;
+  color: #000;
+}
+.grain-print .print-page {
+  page: grain;
+  break-after: page;
+}
+.grain-print .print-page:last-child {
+  break-after: auto;
+}
+.grain-print h1 {
+  margin: 0 0 2mm;
+  font-size: 13pt;
+  font-weight: normal;
+  text-align: center;
+  letter-spacing: 1pt;
+}
+.grain-print h1 small {
+  margin-left: 6mm;
+  font-size: 9.5pt;
+  letter-spacing: 0;
+}
+.grain-print table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 10pt;
+}
+.grain-print th,
+.grain-print td {
+  border: 0.6pt solid #000;
+  padding: 0 1mm;
+  height: 5.9mm;
+  text-align: center;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.grain-print th {
+  height: 7.5mm;
+  font-weight: normal;
+  background: #e6e6e6;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.grain-print td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.grain-print td.small {
+  font-size: 8.5pt;
+}
+.grain-print td.left {
+  text-align: left;
+}
+.grain-print tr.total td {
+  font-weight: bold;
+}

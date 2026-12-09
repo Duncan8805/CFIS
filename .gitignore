@@ -14,3 +14,7 @@ next-env.d.ts
 # graft code index (local tool)
 graft/
 .ignore
+
+# 本機備份與報價單（不進 git）
+*.bak-*
+/報價單/

@@ -30,6 +30,8 @@ import { useRecordSaver } from "@/components/use-record-saver";
 import { useUnsavedGuard } from "@/components/use-unsaved-guard";
 import { GrainCards } from "./grain-cards";
 import { GrainGrid } from "./grain-grid";
+import { ScanNotice } from "./scan-notice";
+import { GrainPrint } from "./grain-print";
 
 export interface SheetSite {
   id: number;
@@ -57,6 +59,7 @@ export const fmt = (n: number | null) =>
 export function GrainSheet({
   site,
   context,
+  periodLabel,
   settings,
   initialRecords,
   farmers,
@@ -64,6 +67,8 @@ export function GrainSheet({
   site: SheetSite;
   /** 標題下面的「115 年第 2 期・收購點：朴子」 */
   context?: string;
+  /** 列印標題用，例如「115 年第 2 期」 */
+  periodLabel: string;
   /** 這一期的計算參數（每分利、每公斤運費、每公頃計畫／輔導收購量） */
   settings: CalcSettings;
   initialRecords: GrainRecordDto[];
@@ -77,6 +82,7 @@ export function GrainSheet({
   // 新增要等伺服器回來才有這一列；等的時候按鈕顯示「新增中…」，連點也只會新增一筆
   const [adding, setAdding] = useState(false);
   const addingRef = useRef(false);
+  const [scanOpen, setScanOpen] = useState(false);
   const {
     rows: records,
     setRows: setRecords,
@@ -194,6 +200,22 @@ export function GrainSheet({
     return result.data;
   }, [site.id, showToast, router, setRecords]);
 
+  /** 拍照辨識確認後新增一筆（帶著辨識出來的資料）；回傳錯誤訊息 */
+  const addScanned = useCallback(
+    async (patch: GrainPatch): Promise<string | null> => {
+      const result = await createGrainRecord(site.id, patch).catch(() => ({
+        ok: false as const,
+        error: "沒新增成功：網路可能斷了，請再按一次",
+      }));
+      if (!result.ok) return result.error;
+      setQuery("");
+      setRecords((rs) => [...rs, result.data]);
+      router.refresh();
+      return null;
+    },
+    [site.id, router, setRecords],
+  );
+
   const remove = useCallback(
     /** 回傳是否真的刪除（使用者按取消時為 false） */
     async (id: number): Promise<boolean> => {
@@ -263,6 +285,8 @@ export function GrainSheet({
 
   return (
     <>
+      {/* 畫面上的東西列印時都藏起來，只印下面的 GrainPrint */}
+      <div className="print:hidden">
       <PageHeader
         eyebrow="公糧"
         title={site.name}
@@ -295,6 +319,18 @@ export function GrainSheet({
                 className="min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-ghost"
               />
             </label>
+            <button type="button" onClick={() => setScanOpen(true)} className={buttonClass.secondary}>
+              拍照辨識
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              disabled={!rows.some((r) => r.record.name.trim())}
+              title="A4 橫印，每 26 筆一頁，每頁有本頁小計"
+              className={`${buttonClass.secondary} hidden md:inline-flex`}
+            >
+              列印
+            </button>
             <button
               type="button"
               onClick={add}
@@ -338,6 +374,15 @@ export function GrainSheet({
           </option>
         ))}
       </datalist>
+
+      <ScanNotice
+        open={scanOpen}
+        onClose={() => setScanOpen(false)}
+        siteName={site.name}
+        records={records}
+        farmers={farmers}
+        create={addScanned}
+      />
 
       <SaveStatus
         saving={saving.size > 0 || adding}
@@ -386,6 +431,10 @@ export function GrainSheet({
           />
         </div>
       </FailedCellsContext.Provider>
+      </div>
+
+      {/* 列印一律印整個收購點（不管有沒有在搜尋） */}
+      <GrainPrint rows={rows} siteName={site.name} periodLabel={periodLabel} />
 
       <Toast message={toast} tone={tone} onClose={dismissToast} />
     </>

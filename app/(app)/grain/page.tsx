@@ -42,6 +42,7 @@ export default async function GrainPage({ searchParams }: { searchParams: Promis
         key={`${period.id}-${site.id}`}
         site={{ id: site.id, name: site.name, roundingMode: site.roundingMode }}
         context={`${periodLabel(period)}・收購點：${site.name}`}
+        periodLabel={periodLabel(period)}
         settings={settings}
         initialRecords={records}
         farmers={farmers}

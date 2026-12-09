@@ -69,8 +69,6 @@ export function WeeklySheet({
   useUnsavedGuard(saving.size > 0 || fillingRandom);
   // 表格上方「有 N 格沒存到」用（只是計數，存檔照舊由格子處理）
   const failedCells = useFailedCellCount();
-  // 列印模式：跟 Excel 巨集一樣隱藏「公斤」與「濕稻穀折算」
-  const [printMode, setPrintMode] = useState(false);
   const [randomOpen, setRandomOpen] = useState(false);
   const year = period.rocYear + 1911;
 
@@ -181,16 +179,6 @@ export function WeeklySheet({
             </div>
             <button
               type="button"
-              onClick={() => setPrintMode((v) => !v)}
-              aria-pressed={printMode}
-              className={`hidden min-h-11 rounded-[4px] border px-4 text-[15px] md:block ${
-                printMode ? "border-brand-600 bg-brand-50 font-bold text-brand-700" : "border-field bg-white text-ink"
-              }`}
-            >
-              {printMode ? "目前：列印模式" : "目前：編輯模式"}
-            </button>
-            <button
-              type="button"
               onClick={() => window.print()}
               disabled={!rows.length}
               className={buttonClass.primary}
@@ -212,7 +200,7 @@ export function WeeklySheet({
               hint="方向鍵移動・Enter 往下・離開格子自動儲存"
             />
             <div className="hidden md:block">
-              <WeeklyGrid rows={wrows} save={save} printMode={printMode} />
+              <WeeklyGrid rows={wrows} save={save} />
             </div>
             <div className="md:hidden">
               <WeeklyCards rows={wrows} save={save} />

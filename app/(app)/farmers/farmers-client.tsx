@@ -111,9 +111,10 @@ export function FarmersClient({
 
       <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
         <section aria-label="農民清單" className="min-w-0 flex-1 overflow-hidden rounded-[4px] border border-line bg-white">
-          <div className="overflow-x-auto">
+          {/* 清單自己捲動，標頭固定在上面（手機版扣掉上方標題列、下方分頁列的高度） */}
+          <div className="max-h-[calc(100dvh-9rem)] overflow-auto scroll-pt-12 md:max-h-[calc(100dvh-4.5rem)]">
             <table className="w-full min-w-[640px] border-collapse whitespace-nowrap text-[15px] [&_td]:border [&_td]:border-line-soft [&_th]:border [&_th]:border-line-soft">
-              <thead>
+              <thead className="sticky top-0 z-10 shadow-[0_2px_0_var(--color-line)]">
                 <tr className="border-b-2 border-line bg-head text-left text-[15px] text-ink-2">
                   <th className="px-2.5 py-2 font-bold text-brand-700">檔號</th>
                   <th className="px-2.5 py-2 font-bold">姓名</th>

@@ -225,7 +225,7 @@ function EditSheet({
           </div>
           {field("fen", "分（核定面積）", { mode: "decimal", big: true })}
           {field("deposit", "入簿", { mode: "numeric", big: true, placeholder: "農會撥款後再填" })}
-          {field("collect", "收（要填「扣」才改）", { big: true, placeholder: "自動" })}
+          {field("collect", "扣（有扣才填，填了就不算收）", { placeholder: "沒有扣就空白" })}
         </div>
 
         <section aria-label="即時計算" className="tabular flex flex-col gap-2 rounded-[4px] border border-line bg-calc px-3.5 py-3">
