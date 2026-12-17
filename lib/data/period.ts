@@ -42,6 +42,19 @@ export async function getPeriodContext() {
 }
 
 /** 已結案的期別不能改時回給使用者的訊息 */
+/** 這個分頁畫面上的期別，跟伺服器記住的期別（別的分頁切換過）不一樣 */
+export const PERIOD_CHANGED_ERROR = "期別已經在別的分頁換過了。請重新整理這一頁（按 F5）再操作，免得改到別的期別。";
+
+/**
+ * 寫入前用：確認畫面上的期別就是伺服器現在的期別，不一樣就回傳 null。
+ * 期別存在 cookie，同一個瀏覽器的分頁共用；分頁 A 停在舊的期別、分頁 B 換了期別後，
+ * 分頁 A 送出的新增如果只看 cookie，會寫進分頁 B 的期別。
+ */
+export async function getPeriodForWrite(expectedId: number): Promise<Period | null> {
+  const period = await getCurrentPeriod();
+  return Number.isInteger(expectedId) && period.id === expectedId ? period : null;
+}
+
 export const CLOSED_ERROR = "這一期已經結案，不能修改。要改的話，請管理員到「設定 → 期別結案」解鎖。";
 
 /** 這些公糧紀錄裡，有沒有屬於已結案期別的（存檔、刪除前檢查） */

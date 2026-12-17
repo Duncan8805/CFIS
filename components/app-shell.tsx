@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { logout } from "@/app/actions/auth";
-import { MOBILE_MORE, MOBILE_TABS, MORE_ICON, NAV_ITEMS, isActive } from "./nav-items";
+import { MOBILE_TAB_COUNT, MORE_ICON, navItemsFor, isActive } from "./nav-items";
 import { clearPageCache } from "./clear-page-cache";
 import { DbWarmup } from "./db-warmup";
 import { OfflineBanner } from "./offline-banner";
@@ -62,6 +62,9 @@ export function AppShell({
   periods: ShellPeriods;
 }) {
   const pathname = usePathname() ?? "/";
+  const navItems = navItemsFor(user.role);
+  const mobileTabs = navItems.slice(0, MOBILE_TAB_COUNT);
+  const mobileMore = navItems.slice(MOBILE_TAB_COUNT);
   const [moreOpen, setMoreOpen] = useState(false);
   const current = periods.options.find((p) => p.id === periods.currentId);
   const latest = periods.options.find((p) => p.id === periods.latestId);
@@ -86,7 +89,7 @@ export function AppShell({
           {switcher("chrome")}
         </div>
         <nav aria-label="主選單" className="flex min-w-0 flex-[1_1_420px] flex-wrap items-end gap-0.5 pt-1.5">
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const active = isActive(pathname, item.href);
             return (
               <Link
@@ -124,7 +127,7 @@ export function AppShell({
         aria-label="主選單"
         className="no-print pb-safe fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-white md:hidden"
       >
-        {MOBILE_TABS.map((item) => {
+        {mobileTabs.map((item) => {
           const active = isActive(pathname, item.href);
           return (
             <Link
@@ -145,7 +148,7 @@ export function AppShell({
           aria-expanded={moreOpen}
           onClick={() => setMoreOpen(true)}
           className={`flex min-h-14 flex-col items-center justify-center gap-0.5 border-t-[3px] text-[13px] ${
-            MOBILE_MORE.some((i) => isActive(pathname, i.href))
+            mobileMore.some((i) => isActive(pathname, i.href))
               ? "border-brand-600 bg-brand-50 font-bold text-brand-700"
               : "border-transparent text-muted"
           }`}
@@ -160,7 +163,7 @@ export function AppShell({
           <button type="button" className="flex-1" onClick={() => setMoreOpen(false)} aria-label="關閉" />
           <div className="pb-safe flex flex-col border-t border-line bg-white">
             <nav className="flex flex-col">
-              {MOBILE_MORE.map((item) => (
+              {mobileMore.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}

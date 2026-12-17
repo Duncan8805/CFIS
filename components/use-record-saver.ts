@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type Result<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -32,6 +32,15 @@ export function useRecordSaver<T extends object, P extends object>({
   rowsRef.current = rows;
   const queues = useRef(new Map<number, Promise<unknown>>());
   const pending = useRef(new Map<number, Partial<P>>());
+
+  // 伺服器送來新的資料（例如按「上一頁」回來後重新整理）就換上去；
+  // 還有沒存完的就先不換，免得把正在存的值蓋掉
+  const lastInitial = useRef(initial);
+  useEffect(() => {
+    if (initial === lastInitial.current) return;
+    lastInitial.current = initial;
+    if (queues.current.size === 0) setRows(initial);
+  }, [initial]);
 
   const markSaving = (id: number, on: boolean) =>
     setSaving((prev) => {

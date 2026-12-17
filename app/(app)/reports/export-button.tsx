@@ -5,7 +5,7 @@ import { exportPeriod } from "@/app/actions/export";
 import { buttonClass } from "@/components/page-header";
 import { toXlsx } from "@/lib/export/xlsx";
 
-export function ExportButton() {
+export function ExportButton({ periodId }: { periodId: number }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -13,7 +13,7 @@ export function ExportButton() {
     setBusy(true);
     setError(null);
     try {
-      const r = await exportPeriod();
+      const r = await exportPeriod(periodId);
       if (!r.ok) return setError(r.error);
       const blob = new Blob([await toXlsx(r.data.sheets)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
       const url = URL.createObjectURL(blob);

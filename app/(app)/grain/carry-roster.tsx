@@ -4,14 +4,22 @@ import { useState } from "react";
 import { carryOverSite } from "@/app/actions/roster";
 
 /** 這個收購點在這一期還沒有資料時：一鍵把上一期的名單帶進來，不用整批重打 */
-export function CarryRoster({ siteId, siteName, from, count }: { siteId: number; siteName: string; from: string; count: number }) {
+export function CarryRoster({
+  periodId,
+  siteId,
+  siteName,
+  from,
+  count,
+}: {
+  periodId: number;
+  siteId: number; siteName: string; from: string; count: number }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const run = async () => {
     setBusy(true);
     setError(null);
-    const r = await carryOverSite(siteId);
+    const r = await carryOverSite(periodId, siteId);
     if (!r.ok) {
       setBusy(false);
       return setError(r.error);

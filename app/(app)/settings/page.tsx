@@ -102,7 +102,7 @@ export default async function SettingsPage() {
             管理收購點 →
           </Link>
         </section>
-        <SettingsCalc settings={settings} periodLabel={periodLabel(period)} />
+        <SettingsCalc periodId={period.id} settings={settings} periodLabel={periodLabel(period)} />
         <SettingsPeriods
           periods={periods.map((p, i) => ({
             id: p.id,

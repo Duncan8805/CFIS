@@ -4,7 +4,7 @@ import { and, asc, count, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth/session";
-import { CLOSED_ERROR, getCurrentPeriod, periodLabel } from "@/lib/data/period";
+import { CLOSED_ERROR, PERIOD_CHANGED_ERROR, getCurrentPeriod, getPeriodForWrite, periodLabel } from "@/lib/data/period";
 import type { SiteConfig } from "@/lib/import/plan";
 import type { GrainRates } from "@/lib/calc";
 import { logError } from "@/lib/log";
@@ -12,6 +12,8 @@ import { getCalcSettings } from "@/lib/data/settings";
 import { linkRecordsToFarmers } from "@/lib/data/farmers";
 
 export interface ImportContext {
+  /** 開頁時的期別；匯入時送回來確認沒有在別的分頁換過 */
+  periodId: number;
   periodLabel: string;
   sites: SiteConfig[];
   /** 各收購點本期已有的公糧筆數 */
@@ -44,6 +46,7 @@ export async function getImportContext(): Promise<ImportContext> {
     .groupBy(schema.grainRecords.siteId);
   const { rates } = await getCalcSettings(period);
   return {
+    periodId: period.id,
     periodLabel: periodLabel(period),
     rates,
     sites,
@@ -58,6 +61,7 @@ const isoDate = z
   .nullable();
 
 const SiteImportSchema = z.object({
+  periodId: z.number().int().positive(),
   siteId: z.number().int().positive(),
   agentContact: text(100),
   records: z
@@ -101,10 +105,11 @@ export async function importSite(input: SiteImportInput): Promise<SiteImportResu
   const user = await requireAdmin();
   const parsed = SiteImportSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "資料格式不正確：" + parsed.error.issues[0]?.message };
-  const { siteId, agentContact, records } = parsed.data;
+  const { periodId, siteId, agentContact, records } = parsed.data;
 
   const db = getDb();
-  const period = await getCurrentPeriod();
+  const period = await getPeriodForWrite(periodId);
+  if (!period) return { ok: false, error: PERIOD_CHANGED_ERROR };
   if (period.closedAt) return { ok: false, error: CLOSED_ERROR };
   const [site] = await db.select().from(schema.sites).where(eq(schema.sites.id, siteId)).limit(1);
   if (!site) return { ok: false, error: "找不到收購點" };

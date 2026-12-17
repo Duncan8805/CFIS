@@ -10,6 +10,7 @@ import { requireUser } from "@/lib/auth/session";
 import { farmerHistory, type FarmerHistoryRow } from "@/lib/data/farmers";
 import { getLatestPeriod } from "@/lib/data/period";
 import { FILE_NO_PATTERN } from "@/lib/grain/fields";
+import { toHalfWidth } from "@/lib/text/halfwidth";
 import { logError } from "@/lib/log";
 import type { ActionResult } from "./grain";
 
@@ -19,20 +20,20 @@ const g = schema.grainRecords;
 const FarmerSchema = z.object({
   fileNo: z
     .string()
-    .trim()
-    .transform((s) => s.toUpperCase())
+    .transform((s) => toHalfWidth(s).replace(/\s/g, "").toUpperCase())
     .refine((s) => s === "" || FILE_NO_PATTERN.test(s), "檔號是 1 個英文字母加 8 位數字，例如 Q11101404")
     .transform((s) => s || null),
   name: z.string().trim().min(1, "請填姓名").max(32),
+  // 全形數字轉半形，跟公糧那邊存的一致
   phone: z
     .string()
-    .trim()
-    .max(100)
+    .transform((s) => toHalfWidth(s).trim())
+    .pipe(z.string().max(100))
     .transform((s) => s || null),
   address: z
     .string()
-    .trim()
-    .max(200)
+    .transform((s) => toHalfWidth(s).trim())
+    .pipe(z.string().max(200))
     .transform((s) => s || null),
 });
 export type FarmerInput = z.input<typeof FarmerSchema>;

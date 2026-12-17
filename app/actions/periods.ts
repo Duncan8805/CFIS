@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb, schema } from "@/lib/db";
 import { requireAdmin, requireUser } from "@/lib/auth/session";
-import { CLOSED_ERROR, getCurrentPeriod, getLatestPeriod, periodLabel, PERIOD_COOKIE } from "@/lib/data/period";
+import { CLOSED_ERROR, getCurrentPeriod, getPeriodForWrite, PERIOD_CHANGED_ERROR, getLatestPeriod, periodLabel, PERIOD_COOKIE } from "@/lib/data/period";
 import { getCalcSettings } from "@/lib/data/settings";
 import { copyRoster, countCarryable } from "@/lib/data/roster";
 import { comparePeriods } from "@/lib/grain/roster";
@@ -118,11 +118,12 @@ const CalcSchema = z.object({
 });
 
 /** 改正在看的那一期的計算參數；其他期別不受影響 */
-export async function savePeriodCalc(input: z.infer<typeof CalcSchema>): Promise<ActionResult<null>> {
+export async function savePeriodCalc(periodId: number, input: z.infer<typeof CalcSchema>): Promise<ActionResult<null>> {
   const user = await requireAdmin();
   const parsed = CalcSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "資料格式不正確" };
-  const period = await getCurrentPeriod();
+  const period = await getPeriodForWrite(periodId);
+  if (!period) return { ok: false, error: PERIOD_CHANGED_ERROR };
   if (period.closedAt) return { ok: false, error: CLOSED_ERROR };
   try {
     await getDb().transaction(async (tx) => {
@@ -151,11 +152,12 @@ const MoistureSchema = z
   .refine((rows) => new Set(rows.map((r) => r.moisture)).size === rows.length, "水分有重複");
 
 /** 整張水分折算率表一起取代（只改正在看的那一期） */
-export async function savePeriodMoisture(rows: { moisture: number; rate: number }[]): Promise<ActionResult<null>> {
+export async function savePeriodMoisture(periodId: number, rows: { moisture: number; rate: number }[]): Promise<ActionResult<null>> {
   const user = await requireAdmin();
   const parsed = MoistureSchema.safeParse(rows);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "資料格式不正確" };
-  const period = await getCurrentPeriod();
+  const period = await getPeriodForWrite(periodId);
+  if (!period) return { ok: false, error: PERIOD_CHANGED_ERROR };
   if (period.closedAt) return { ok: false, error: CLOSED_ERROR };
   const sorted = [...parsed.data].sort((a, b) => a.moisture - b.moisture);
   try {

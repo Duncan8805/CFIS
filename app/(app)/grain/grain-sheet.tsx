@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   createGrainRecord,
   deleteGrainRecord,
@@ -25,12 +24,15 @@ import {
 import { FailedCellsContext, useFailedCellCount } from "@/components/failed-cells";
 import { buttonClass, PageHeader } from "@/components/page-header";
 import { SaveStatus } from "@/components/save-status";
+import { useAdjustSiteCount } from "@/components/site-picker";
 import { Toast, useToast } from "@/components/toast";
 import { useRecordSaver } from "@/components/use-record-saver";
+import { useRefreshIfChanged } from "@/components/use-refresh-if-changed";
 import { useUnsavedGuard } from "@/components/use-unsaved-guard";
 import { GrainCards } from "./grain-cards";
 import { GrainGrid } from "./grain-grid";
 import { ScanNotice } from "./scan-notice";
+import { PHOTO_SCAN_ENABLED } from "@/lib/features";
 import { GrainPrint } from "./grain-print";
 
 export interface SheetSite {
@@ -57,6 +59,7 @@ export const fmt = (n: number | null) =>
   n === null ? "" : n.toLocaleString("zh-TW", { maximumFractionDigits: 2 });
 
 export function GrainSheet({
+  periodId,
   site,
   context,
   periodLabel,
@@ -64,6 +67,8 @@ export function GrainSheet({
   initialRecords,
   farmers,
 }: {
+  /** 這一頁的期別；新增時送給伺服器確認沒有在別的分頁換過期別 */
+  periodId: number;
   site: SheetSite;
   /** 標題下面的「115 年第 2 期・收購點：朴子」 */
   context?: string;
@@ -75,7 +80,7 @@ export function GrainSheet({
   /** 農民名冊：打檔號或姓名時帶出資料 */
   farmers: FarmerDto[];
 }) {
-  const router = useRouter();
+  const adjustSiteCount = useAdjustSiteCount();
   const { message: toast, tone, show: showToast, dismiss: dismissToast } = useToast();
   const [focusId, setFocusId] = useState<number | null>(null);
   const [query, setQuery] = useState("");
@@ -95,6 +100,8 @@ export function GrainSheet({
     send: updateGrainRecord,
     onError: showToast,
   });
+  // 改過資料後按「上一頁」回來，重新拿一次資料，不顯示舊的
+  useRefreshIfChanged(`grain:${periodId}:${site.id}`, records, initialRecords);
   // 還在存的時候關分頁，先提醒（沒存到的格子由格子自己提醒）
   useUnsavedGuard(saving.size > 0 || adding);
   // 表格上方「有 N 格沒存到」用（只是計數，存檔照舊由格子處理）
@@ -183,7 +190,7 @@ export function GrainSheet({
     if (addingRef.current) return null;
     addingRef.current = true;
     setAdding(true);
-    const result = await createGrainRecord(site.id)
+    const result = await createGrainRecord(periodId, site.id)
       .catch(() => ({ ok: false as const, error: "沒新增成功：網路可能斷了，請再按一次新增" }))
       .finally(() => {
         addingRef.current = false;
@@ -196,24 +203,24 @@ export function GrainSheet({
     setQuery("");
     setRecords((rs) => [...rs, result.data]);
     setFocusId(result.data.id);
-    router.refresh(); // 更新收購點選單上的筆數
+    adjustSiteCount(site.id, 1); // 收購點選單上的筆數
     return result.data;
-  }, [site.id, showToast, router, setRecords]);
+  }, [periodId, site.id, showToast, adjustSiteCount, setRecords]);
 
   /** 拍照辨識確認後新增一筆（帶著辨識出來的資料）；回傳錯誤訊息 */
   const addScanned = useCallback(
     async (patch: GrainPatch): Promise<string | null> => {
-      const result = await createGrainRecord(site.id, patch).catch(() => ({
+      const result = await createGrainRecord(periodId, site.id, patch).catch(() => ({
         ok: false as const,
         error: "沒新增成功：網路可能斷了，請再按一次",
       }));
       if (!result.ok) return result.error;
       setQuery("");
       setRecords((rs) => [...rs, result.data]);
-      router.refresh();
+      adjustSiteCount(site.id, 1);
       return null;
     },
-    [site.id, router, setRecords],
+    [site.id, adjustSiteCount, setRecords],
   );
 
   const remove = useCallback(
@@ -234,10 +241,10 @@ export function GrainSheet({
         showToast(result.error);
         return false;
       }
-      router.refresh();
+      adjustSiteCount(site.id, -1);
       return true;
     },
-    [showToast, router, recordsRef, setRecords],
+    [site.id, showToast, adjustSiteCount, recordsRef, setRecords],
   );
 
   const rows: Row[] = useMemo(
@@ -319,9 +326,11 @@ export function GrainSheet({
                 className="min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-ghost"
               />
             </label>
-            <button type="button" onClick={() => setScanOpen(true)} className={buttonClass.secondary}>
-              拍照辨識
-            </button>
+            {PHOTO_SCAN_ENABLED && (
+              <button type="button" onClick={() => setScanOpen(true)} className={buttonClass.secondary}>
+                拍照辨識
+              </button>
+            )}
             <button
               type="button"
               onClick={() => window.print()}
@@ -375,14 +384,16 @@ export function GrainSheet({
         ))}
       </datalist>
 
-      <ScanNotice
-        open={scanOpen}
-        onClose={() => setScanOpen(false)}
-        siteName={site.name}
-        records={records}
-        farmers={farmers}
-        create={addScanned}
-      />
+      {PHOTO_SCAN_ENABLED && (
+        <ScanNotice
+          open={scanOpen}
+          onClose={() => setScanOpen(false)}
+          siteName={site.name}
+          records={records}
+          farmers={farmers}
+          create={addScanned}
+        />
+      )}
 
       <SaveStatus
         saving={saving.size > 0 || adding}

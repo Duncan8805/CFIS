@@ -89,8 +89,11 @@ export function parseField(field: EditableField, raw: string): ParseResult {
     }
     case "code":
     case "phone":
-    case "address":
-      return { ok: true, patch: { [field]: text || null } };
+    case "address": {
+      // 全形數字（０９１２…）轉半形，搜尋、列印、匯出才會一致；中文字不動
+      const v = toHalfWidth(text).trim();
+      return { ok: true, patch: { [field]: v || null } };
+    }
     case "name":
       return { ok: true, patch: { name: text } };
     case "collect": {

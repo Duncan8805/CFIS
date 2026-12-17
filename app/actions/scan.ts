@@ -9,6 +9,7 @@ import { getCalcSettings } from "@/lib/data/settings";
 import { NOTICE_PROMPT, NoticeSchema, reviewNotice, type NoticeReview } from "@/lib/scan/notice";
 import { getDb, schema } from "@/lib/db";
 import { logError } from "@/lib/log";
+import { PHOTO_SCAN_ENABLED } from "@/lib/features";
 import type { ActionResult } from "./grain";
 
 // Claude Haiku 5.5：最便宜的型號，讀固定格式的表格夠用（一張約台幣幾分錢）
@@ -24,6 +25,7 @@ const MAX_BASE64_LENGTH = 900_000;
  */
 export async function scanNotice(imageBase64: string, mediaType: string): Promise<ActionResult<NoticeReview>> {
   const user = await requireUser();
+  if (!PHOTO_SCAN_ENABLED) return { ok: false, error: "拍照辨識還沒開放" };
   if (!MEDIA_TYPES.includes(mediaType as MediaType) || typeof imageBase64 !== "string" || !imageBase64) {
     return { ok: false, error: "照片格式不支援，請用一般的相機照片" };
   }

@@ -37,6 +37,17 @@ describe("公糧欄位輸入", () => {
     expect(parseField("name", "名".repeat(33)).ok).toBe(false);
   });
 
+  it("電話、編號、地址：全形英數轉半形，中文不動", () => {
+    expect(parseField("phone", "０９１２０００２２２")).toEqual({ ok: true, patch: { phone: "0912000222" } });
+    expect(parseField("phone", "０９１２－０００２２２／０５－３７９１２３４")).toEqual({
+      ok: true,
+      patch: { phone: "0912-000222/05-3791234" },
+    });
+    expect(parseField("code", "Ａ０１")).toEqual({ ok: true, patch: { code: "A01" } });
+    expect(parseField("address", "嘉義縣六腳鄉１號")).toEqual({ ok: true, patch: { address: "嘉義縣六腳鄉1號" } });
+    expect(parseField("phone", "　")).toEqual({ ok: true, patch: { phone: null } });
+  });
+
   it("顯示文字跟解析互為反向", () => {
     const r: GrainRecordDto = {
       id: 1, seq: 1, farmerId: null, fileNo: "Q11101404", code: null, name: "甲", phone: "0900", address: null,

@@ -4,6 +4,8 @@ export interface NavItem {
   href: string;
   label: string;
   icon: ReactNode;
+  /** 只有管理員看得到（一般使用者進去也會被擋） */
+  adminOnly?: boolean;
 }
 
 const icon = (body: ReactNode) => (
@@ -31,6 +33,7 @@ export const NAV_ITEMS: NavItem[] = [
   {
     href: "/settings",
     label: "設定",
+    adminOnly: true,
     icon: icon(
       <>
         <path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1" />
@@ -42,9 +45,13 @@ export const NAV_ITEMS: NavItem[] = [
   },
 ];
 
+/** 這個使用者看得到的選單：一般使用者不顯示「設定」 */
+export function navItemsFor(role: "admin" | "staff"): NavItem[] {
+  return role === "admin" ? NAV_ITEMS : NAV_ITEMS.filter((i) => !i.adminOnly);
+}
+
 /** 手機底部分頁列放前四個，其他收在「更多」 */
-export const MOBILE_TABS = NAV_ITEMS.slice(0, 4);
-export const MOBILE_MORE = NAV_ITEMS.slice(4);
+export const MOBILE_TAB_COUNT = 4;
 
 export const MORE_ICON = icon(
   <>

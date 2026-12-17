@@ -15,12 +15,13 @@ type Column =
   | { kind: "calc"; key: CalcKey; label: string; sub?: string };
 
 const COLUMNS: Column[] = [
-  { kind: "edit", field: "fileNo", label: "檔號", list: "farmer-file-nos", className: "tabular w-[112px] text-brand-700 font-medium" },
+  { kind: "edit", field: "fileNo", label: "檔號", list: "farmer-file-nos", className: "tabular w-[124px] text-brand-700 font-medium" },
   { kind: "edit", field: "code", label: "編號", className: "tabular w-16 text-muted" },
   // 「扣」單獨一欄放在姓名前面（原本是在「收」欄打字）；有填的那一筆不算 收
   { kind: "edit", field: "collect", label: "扣", sub: "有扣才填", className: "w-[76px] font-bold text-warn-700" },
-  { kind: "edit", field: "name", label: "姓名", list: "farmer-names", className: "font-medium" },
-  { kind: "edit", field: "phone", label: "電話", className: "tabular text-ink-2" },
+  // 姓名、電話給固定寬度：表格是 min-w-max，全部空白時欄位會縮到打不進字
+  { kind: "edit", field: "name", label: "姓名", list: "farmer-names", className: "w-[120px] font-medium" },
+  { kind: "edit", field: "phone", label: "電話", className: "tabular w-[128px] text-ink-2" },
   { kind: "edit", field: "fen", label: "分", sub: "核定面積", numeric: true, className: "tabular w-[88px]" },
   { kind: "edit", field: "plan", label: "計畫收購", numeric: true, className: "tabular w-[88px]" },
   { kind: "edit", field: "guide", label: "輔導收購", numeric: true, className: "tabular w-[88px]" },
@@ -95,7 +96,7 @@ export function GrainGrid({
       {/* 表格自己上下左右捲動：標頭固定在上面、合計固定在下面，往下滑也看得到每一欄要填什麼。
           scroll-padding 讓方向鍵移動時，格子不會被固定的標頭、合計蓋住 */}
       <div className="max-h-[calc(100dvh-4.5rem)] overflow-auto scroll-pb-14 scroll-pt-24">
-        <table data-grid={GRID_ID} className="w-full min-w-[1300px] border-collapse whitespace-nowrap text-[15px]">
+        <table data-grid={GRID_ID} className="w-full min-w-max border-collapse whitespace-nowrap text-[15px]">
           <thead className="sticky top-0 z-10 shadow-[0_2px_0_var(--color-line)]">
             <tr className="bg-head text-[13px] text-ink-2">
               <th className="border border-line-soft" />
@@ -149,7 +150,7 @@ export function GrainGrid({
                           ? "bg-calc font-medium text-ink"
                           : "bg-calc text-ink-2";
                     return (
-                      <td key={c.key} className={`tabular px-2 text-right ${cellLine(i + 1)} ${tone}`}>
+                      <td key={`calc-${c.key}`} className={`tabular px-2 text-right ${cellLine(i + 1)} ${tone}`}>
                         {calcText(row, c.key)}
                       </td>
                     );

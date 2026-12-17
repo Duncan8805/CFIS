@@ -15,6 +15,7 @@ import { buttonClass } from "@/components/page-header";
 import { SaveStatus } from "@/components/save-status";
 import { Toast, useToast } from "@/components/toast";
 import { useRecordSaver } from "@/components/use-record-saver";
+import { useRefreshIfChanged } from "@/components/use-refresh-if-changed";
 import { useUnsavedGuard } from "@/components/use-unsaved-guard";
 import { WeeklyCards } from "./weekly-cards";
 import { WeeklyGrid } from "./weekly-grid";
@@ -64,6 +65,8 @@ export function WeeklySheet({
     send: updateWeeklyEntry,
     onError: showError,
   });
+  // 改過資料後按「上一頁」回來，重新拿一次資料，不顯示舊的
+  useRefreshIfChanged(`weekly:${period.rocYear}-${period.term}:${site.id}`, rows, initialRows);
   // 還在存的時候關分頁，先提醒（沒存到的格子由格子自己提醒）
   const [fillingRandom, setFillingRandom] = useState(false);
   useUnsavedGuard(saving.size > 0 || fillingRandom);

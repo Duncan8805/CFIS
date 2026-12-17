@@ -4,7 +4,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "@/lib/db";
 import { requireUser } from "@/lib/auth/session";
-import { CLOSED_ERROR, getCurrentPeriod } from "@/lib/data/period";
+import { CLOSED_ERROR, PERIOD_CHANGED_ERROR, getPeriodForWrite } from "@/lib/data/period";
 import { grainColumns } from "@/lib/data/grain";
 import { resolveFarmer } from "@/lib/data/farmers";
 import { logError, safely } from "@/lib/log";
@@ -71,11 +71,16 @@ const emptyRecord: GrainRecordDto = {
 };
 
 /** 新增一筆（排在最後），週報表同時建立對應的一筆 */
-export async function createGrainRecord(siteId: number, initial: GrainPatch = {}): Promise<ActionResult<GrainRecordDto>> {
+export async function createGrainRecord(
+  periodId: number,
+  siteId: number,
+  initial: GrainPatch = {},
+): Promise<ActionResult<GrainRecordDto>> {
   const patch = PatchSchema.safeParse(initial);
   // 登入身分和期別一起查，少等一趟
-  const [user, period] = await Promise.all([requireUser(), getCurrentPeriod()]);
+  const [user, period] = await Promise.all([requireUser(), getPeriodForWrite(periodId)]);
   if (!patch.success || !Number.isInteger(siteId)) return { ok: false, error: "資料格式不正確" };
+  if (!period) return { ok: false, error: PERIOD_CHANGED_ERROR };
   if (period.closedAt) return { ok: false, error: CLOSED_ERROR };
   const db = getDb();
 

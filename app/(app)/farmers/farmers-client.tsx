@@ -215,6 +215,29 @@ function FarmerPanel({
     address: farmer?.address ?? "",
   };
   const [form, setForm] = useState(initial);
+  // 名冊從伺服器重新載入後（剛新增、剛儲存），表單要換成新資料；
+  // 不然剛新增的農民會顯示空白欄位，剛存好的全形字也會被當成「還沒儲存」。
+  // 使用者正在打字（表單和舊資料不同）就不蓋掉。
+  // 剛存成功時：只換掉「按儲存之後沒再改過」的欄位，按完儲存又打的字要留著。
+  const initialKey = JSON.stringify(initial);
+  const lastInitialKey = useRef(initialKey);
+  const savedSnapshot = useRef<Form | null>(null);
+  useEffect(() => {
+    if (initialKey === lastInitialKey.current) return;
+    const prevKey = lastInitialKey.current;
+    lastInitialKey.current = initialKey;
+    const next = JSON.parse(initialKey) as Form;
+    const snap = savedSnapshot.current;
+    savedSnapshot.current = null;
+    setForm((f) => {
+      if (snap) {
+        const merged = { ...f };
+        for (const k of Object.keys(next) as (keyof Form)[]) if (f[k] === snap[k]) merged[k] = next[k];
+        return merged;
+      }
+      return JSON.stringify(f) === prevKey ? next : f;
+    });
+  }, [initialKey]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -222,7 +245,9 @@ function FarmerPanel({
   const [history, setHistory] = useState<FarmerHistoryItem[] | null>(null);
   const dirty = JSON.stringify(form) !== JSON.stringify(initial);
   useUnsavedGuard(dirty || busy);
-  useEffect(() => onDirtyChange(dirty || busy), [dirty, busy, onDirtyChange]);
+  useEffect(() => {
+    onDirtyChange(dirty || busy);
+  }, [dirty, busy, onDirtyChange]);
   /** 右上角 ×：有改過要先問 */
   const requestClose = () => {
     if (!(dirty || busy) || window.confirm(DISCARD_CONFIRM)) onClose();
@@ -263,6 +288,7 @@ function FarmerPanel({
       const r = await updateFarmer(farmer.id, form, applyToCurrent);
       if (!r.ok) return r.error;
       setConfirm(null);
+      savedSnapshot.current = form; // 送出去的就是這份
       setNotice(r.data.updatedRecords ? `已儲存，${latestLabel}的 ${r.data.updatedRecords} 筆紀錄也一起更新了` : "已儲存（只改名冊）");
       router.refresh();
       return null;

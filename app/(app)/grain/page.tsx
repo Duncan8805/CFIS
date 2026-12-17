@@ -37,9 +37,10 @@ export default async function GrainPage({ searchParams }: { searchParams: Promis
       activeId={site.id}
       canManage={user.role === "admin"}
     >
-      {prev && carryable > 0 && <CarryRoster siteId={site.id} siteName={site.name} from={periodLabel(prev)} count={carryable} />}
+      {prev && carryable > 0 && <CarryRoster periodId={period.id} siteId={site.id} siteName={site.name} from={periodLabel(prev)} count={carryable} />}
       <GrainSheet
         key={`${period.id}-${site.id}`}
+        periodId={period.id}
         site={{ id: site.id, name: site.name, roundingMode: site.roundingMode }}
         context={`${periodLabel(period)}・收購點：${site.name}`}
         periodLabel={periodLabel(period)}

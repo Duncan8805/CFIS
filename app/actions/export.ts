@@ -3,7 +3,7 @@
 import { asc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { requireUser } from "@/lib/auth/session";
-import { getCurrentPeriod, periodLabel, periodShort } from "@/lib/data/period";
+import { PERIOD_CHANGED_ERROR, getPeriodForWrite, periodLabel, periodShort } from "@/lib/data/period";
 import { getCalcSettings } from "@/lib/data/settings";
 import { listSites } from "@/lib/data/sites";
 import { buildExport, type ExportSheet } from "@/lib/export/build";
@@ -21,10 +21,12 @@ export interface PeriodExport {
 }
 
 /** 把正在看的那一期整理成 Excel 的工作表資料；實際的 .xlsx 檔在瀏覽器產生 */
-export async function exportPeriod(): Promise<ActionResult<PeriodExport>> {
+export async function exportPeriod(periodId: number): Promise<ActionResult<PeriodExport>> {
   const user = await requireUser();
   try {
-    const period = await getCurrentPeriod();
+    // 匯出畫面上的那一期；別的分頁換過期別就請使用者重新整理，免得檔名和內容是另一期
+    const period = await getPeriodForWrite(periodId);
+    if (!period) return { ok: false, error: PERIOD_CHANGED_ERROR };
     const [sites, settings, records] = await Promise.all([
       listSites({ includeInactive: true }),
       getCalcSettings(period),

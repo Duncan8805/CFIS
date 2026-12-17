@@ -118,7 +118,7 @@ export default async function ReportsPage() {
         context={`${periodLabel(period)}・${summary.sites.filter((s) => s.count > 0).length} 個收購點・${fmt(t.count)} 筆`}
         actions={
           <>
-            <ExportButton />
+            <ExportButton periodId={period.id} />
             <PrintButton />
           </>
         }

@@ -72,7 +72,7 @@ export function ImportClient({ context }: { context: ImportContext }) {
     for (let i = 0; i < chosen.length; i++) {
       const s = chosen[i];
       setStatus({ state: "running", done: i, total: chosen.length });
-      const r = await importSite({ siteId: s.siteId, agentContact: s.agentContact, records: s.records });
+      const r = await importSite({ periodId: context.periodId, siteId: s.siteId, agentContact: s.agentContact, records: s.records });
       out[s.siteId] = r.ok ? `✓ 已匯入 ${r.imported} 筆（週報表 ${r.weekly} 筆）` : `✗ ${r.error}`;
       setResults({ ...out });
     }

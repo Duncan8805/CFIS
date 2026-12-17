@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { SITE_COOKIE } from "@/lib/data/pick-site";
 import { CollapseButton } from "./app-shell";
 import { usePersistedToggle } from "./use-persisted-toggle";
@@ -17,6 +17,13 @@ export interface SiteLink {
   warn?: boolean;
 }
 
+/**
+ * 新增、刪除一筆後，在選單上直接加減這個收購點的筆數。
+ * 不用 router.refresh()：重新整理會讓整張表重新掛上去，游標會掉、剛打的字也會不見。
+ */
+const SiteCountContext = createContext<(siteId: number, delta: number) => void>(() => {});
+export const useAdjustSiteCount = () => useContext(SiteCountContext);
+
 export function SitePicker({
   basePath,
   sites,
@@ -31,6 +38,17 @@ export function SitePicker({
   children: ReactNode;
 }) {
   const [query, setQuery] = useState("");
+  // 自己加減的筆數；伺服器送來新的筆數（換頁、換收購點）時歸零
+  const [delta, setDelta] = useState<Record<number, number>>({});
+  const baseCounts = sites.map((s) => `${s.id}:${s.count}`).join();
+  useEffect(() => {
+    setDelta({});
+  }, [baseCounts]);
+  const adjust = useMemo(
+    () => (siteId: number, d: number) => setDelta((m) => ({ ...m, [siteId]: (m[siteId] ?? 0) + d })),
+    [],
+  );
+  const countOf = (s: SiteLink) => Math.max(0, s.count + (delta[s.id] ?? 0));
   // 收合後只剩一條窄邊，表格可以用更寬的空間；記在這台電腦上
   const [collapsed, toggleCollapsed] = usePersistedToggle("cfis.sites-collapsed", false);
   const active = sites.find((s) => s.id === activeId);
@@ -91,7 +109,7 @@ export function SitePicker({
                 >
                   <span className="min-w-0 flex-1 truncate">{s.label}</span>
                   {s.warn && <span className="size-2 shrink-0 rounded-full bg-warn-500" title="有待處理" />}
-                  <span className={`tabular text-[14px] ${active ? "text-brand-700" : "text-muted"}`}>{s.count}</span>
+                  <span className={`tabular text-[14px] ${active ? "text-brand-700" : "text-muted"}`}>{countOf(s)}</span>
                 </Link>
               </li>
             );
@@ -125,7 +143,7 @@ export function SitePicker({
                 >
                   {s.label}
                   {s.warn && !active && <span className="size-2 rounded-full bg-warn-500" title="有待處理" />}
-                  {s.count > 0 && <span className={`tabular text-[13px] ${active ? "text-white" : "text-muted"}`}>{s.count}</span>}
+                  {countOf(s) > 0 && <span className={`tabular text-[13px] ${active ? "text-white" : "text-muted"}`}>{countOf(s)}</span>}
                 </Link>
               </li>
             );
@@ -133,7 +151,9 @@ export function SitePicker({
         </ul>
       </nav>
 
-      <div className="min-w-0 flex-1 lg:px-7 lg:pb-8 lg:pt-6 print:p-0">{children}</div>
+      <div className="min-w-0 flex-1 lg:px-7 lg:pb-8 lg:pt-6 print:p-0">
+        <SiteCountContext.Provider value={adjust}>{children}</SiteCountContext.Provider>
+      </div>
     </div>
   );
 }

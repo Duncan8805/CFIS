@@ -7,7 +7,15 @@ import { saveVendorName } from "@/app/actions/settings";
 import type { CalcSettings } from "@/lib/data/settings";
 import { Field, inputClass, SaveButton, Section, useSave } from "./ui";
 
-export function SettingsCalc({ settings, periodLabel }: { settings: CalcSettings; periodLabel: string }) {
+export function SettingsCalc({
+  periodId,
+  settings,
+  periodLabel,
+}: {
+  periodId: number;
+  settings: CalcSettings;
+  periodLabel: string;
+}) {
   return (
     <Section
       id="calc"
@@ -15,8 +23,8 @@ export function SettingsCalc({ settings, periodLabel }: { settings: CalcSettings
       description="計算參數每一期各一組，這裡改的是正在看的這一期；其他期別不受影響。改了之後，這一期的公糧、週報表、收款單都會用新的數字重新計算（包含已經輸入的資料）。"
     >
       <div className="flex flex-col gap-6">
-        <CalcForm settings={settings} />
-        <MoistureTable rows={settings.moistureRates} />
+        <CalcForm periodId={periodId} settings={settings} />
+        <MoistureTable periodId={periodId} rows={settings.moistureRates} />
         <VendorForm vendorName={settings.vendorName} />
       </div>
     </Section>
@@ -25,7 +33,7 @@ export function SettingsCalc({ settings, periodLabel }: { settings: CalcSettings
 
 const numText = (n: number | null) => (n === null ? "" : String(n));
 
-function CalcForm({ settings }: { settings: CalcSettings }) {
+function CalcForm({ periodId, settings }: { periodId: number; settings: CalcSettings }) {
   const router = useRouter();
   const initial = {
     interestPerFen: String(settings.rates.interestPerFen),
@@ -52,7 +60,7 @@ function CalcForm({ settings }: { settings: CalcSettings }) {
       ) {
         return "已取消";
       }
-      const r = await savePeriodCalc({ interestPerFen, freightPerKg, planKgPerHa, guideKgPerHa });
+      const r = await savePeriodCalc(periodId, { interestPerFen, freightPerKg, planKgPerHa, guideKgPerHa });
       if (!r.ok) return r.error;
       setForm({
         interestPerFen: String(interestPerFen),
@@ -115,7 +123,7 @@ function VendorForm({ vendorName }: { vendorName: string }) {
   );
 }
 
-function MoistureTable({ rows }: { rows: { moisture: number; rate: number }[] }) {
+function MoistureTable({ periodId, rows }: { periodId: number; rows: { moisture: number; rate: number }[] }) {
   const router = useRouter();
   const initial = rows.map((r) => ({ moisture: String(r.moisture), rate: String(r.rate) }));
   const [form, setForm] = useState(initial);
@@ -130,7 +138,7 @@ function MoistureTable({ rows }: { rows: { moisture: number; rate: number }[] })
       const parsed = form.map((r) => ({ moisture: Number(r.moisture), rate: Number(r.rate) }));
       if (parsed.some((r) => !Number.isFinite(r.moisture) || !Number.isFinite(r.rate) || r.moisture === 0)) return "請填數字";
       const sorted = parsed.sort((a, b) => a.moisture - b.moisture);
-      const r = await savePeriodMoisture(sorted);
+      const r = await savePeriodMoisture(periodId, sorted);
       if (!r.ok) return r.error;
       // 統一成資料庫的寫法（0.70 → 0.7），儲存後才不會一直顯示「有修改」
       setForm(sorted.map((x) => ({ moisture: String(x.moisture), rate: String(x.rate) })));
