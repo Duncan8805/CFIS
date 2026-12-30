@@ -97,8 +97,9 @@ export function GrainGrid({
   return (
     <section aria-label="公糧表" className="overflow-hidden rounded-lg border border-line bg-white">
       {/* 表格自己上下左右捲動：標頭固定在上面、合計固定在下面，往下滑也看得到每一欄要填什麼。
-          scroll-padding 讓方向鍵移動時，格子不會被固定的標頭、合計蓋住 */}
-      <div className="max-h-[calc(100dvh-4.5rem)] overflow-auto scroll-pb-14 scroll-pl-32 scroll-pt-24">
+          scroll-padding 讓方向鍵移動時，格子不會被固定的標頭、合計蓋住。
+          高度要扣掉上面的儲存狀態列和頁面下緣，捲到最底時表頭才不會疊到狀態列 */}
+      <div className="max-h-[calc(100dvh-7rem)] overflow-auto scroll-pb-14 scroll-pl-32 scroll-pt-24">
         <table data-grid={GRID_ID} className="w-full min-w-max border-collapse whitespace-nowrap text-[15px]">
           <thead className="sticky top-0 z-10 shadow-[0_2px_0_var(--color-line)]">
             <tr className="bg-head text-[13px] text-ink-2">

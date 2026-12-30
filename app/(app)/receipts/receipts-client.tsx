@@ -23,16 +23,28 @@ export function ReceiptsClient({
   const [excluded, setExcluded] = useState<Set<number>>(new Set());
   const [accountIds, setAccountIds] = useState<Set<number>>(new Set(accounts.map((a) => a.id)));
   const [listOpen, setListOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [pageNo, setPageNo] = useState(0);
+  const previewRef = useRef<HTMLDivElement>(null);
   const pagesRef = useRef<HTMLDivElement>(null);
 
   const candidates = useMemo(() => receipts.filter((r) => !(skipZero && isZero(r))), [receipts, skipZero]);
-  const selected = candidates.filter((r) => !excluded.has(r.id));
+  // 找人時，名單、預覽、列印都只剩符合的人：看到幾張就印幾張
+  const q = query.trim().toUpperCase();
+  const matched = q ? candidates.filter((r) => `${r.name} ${r.phone ?? ""}`.toUpperCase().includes(q)) : candidates;
+  const selected = matched.filter((r) => !excluded.has(r.id));
   const chosenAccounts = accounts.filter((a) => accountIds.has(a.id));
 
   const pages: (ReceiptData | null)[][] = [];
   for (let i = 0; i < selected.length; i += PER_PAGE) {
     pages.push(Array.from({ length: PER_PAGE }, (_, j) => selected[i + j] ?? null));
   }
+
+  const current = Math.min(pageNo, Math.max(0, pages.length - 1));
+  const goTo = (n: number) => {
+    setPageNo(n);
+    previewRef.current?.scrollIntoView({ block: "start" });
+  };
 
   // 帳號那幾行比格子寬時（分部名稱特別長）自動縮小字級，跟原本的產生器一樣
   useLayoutEffect(() => {
@@ -62,9 +74,22 @@ export function ReceiptsClient({
           { label: "A4", value: `${pages.length} 頁` },
         ]}
         actions={
-          <button type="button" onClick={() => window.print()} disabled={!selected.length} className={`${buttonClass.gold} px-8`}>
-            列印
-          </button>
+          <>
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPageNo(0);
+              }}
+              aria-label="找姓名或電話"
+              placeholder="找姓名或電話"
+              className="min-h-11 min-w-0 rounded-full bg-white px-4 text-[16px] text-ink outline-none placeholder:text-ghost focus:ring-[3px] focus:ring-gold max-md:flex-1 lg:w-56"
+            />
+            <button type="button" onClick={() => window.print()} disabled={!selected.length} className={`${buttonClass.gold} px-8`}>
+              {q ? `列印這 ${selected.length} 張` : "列印"}
+            </button>
+          </>
         }
       />
       <SiteSheet>
@@ -111,19 +136,19 @@ export function ReceiptsClient({
         {listOpen && (
           <div className="border-t border-line-soft px-1 pt-3">
             <div className="mb-2 flex gap-2">
-              <button type="button" onClick={() => setExcluded(new Set())} className={buttonClass.secondary}>
+              <button type="button" onClick={() => setExcluded((s) => new Set([...s].filter((id) => !matched.some((r) => r.id === id))))} className={buttonClass.secondary}>
                 全選
               </button>
               <button
                 type="button"
-                onClick={() => setExcluded(new Set(candidates.map((r) => r.id)))}
+                onClick={() => setExcluded((s) => new Set([...s, ...matched.map((r) => r.id)]))}
                 className={buttonClass.secondary}
               >
                 全不選
               </button>
             </div>
             <ul className="grid grid-cols-1 gap-x-4 min-[420px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
-              {candidates.map((r) => (
+              {matched.map((r) => (
                 <li key={r.id}>
                   <label className="flex min-h-11 cursor-pointer items-center gap-2.5 border-b border-line-soft">
                     <input
@@ -145,20 +170,50 @@ export function ReceiptsClient({
 
       {selected.length === 0 ? (
         <p className="mt-5 rounded-lg border border-dashed border-field bg-white p-6 text-center text-[15px] text-muted print:hidden">
-          {receipts.length === 0 ? "這個收購點還沒有公糧資料。" : "沒有要印的收款單。"}
+          {receipts.length === 0 ? "這個收購點還沒有公糧資料。" : q && !matched.length ? `找不到「${query.trim()}」。` : "沒有要印的收款單。"}
         </p>
       ) : (
-        // 螢幕上縮小預覽；列印時是實際大小
-        <div className="-mx-4 mt-5 overflow-x-auto px-4 print:m-0 print:overflow-visible print:p-0">
+        // 螢幕上縮小預覽，一次看一頁；列印時是實際大小、全部一起印
+        <div ref={previewRef} className="mt-5 scroll-mt-20 md:scroll-mt-3 print:mt-0">
+        {pages.length > 1 && <Pager pages={pages} current={current} onChange={goTo} />}
+        <div className="-mx-4 overflow-x-auto overflow-y-hidden px-4 print:m-0 print:overflow-visible print:p-0">
           <div ref={pagesRef} className="receipts origin-top-left max-lg:[zoom:0.85] max-md:[zoom:0.45] print:[zoom:1]">
             {pages.map((page, p) => (
-              <div key={p} className="page">
+              <div key={p} className={p === current ? "page" : "page off"}>
                 {page.map((r, i) => (r ? <ReceiptSlip key={r.id} data={r} accounts={chosenAccounts} /> : <div key={`e${i}`} className="slip empty" />))}
               </div>
             ))}
           </div>
         </div>
+        {pages.length > 1 && <Pager pages={pages} current={current} onChange={goTo} />}
+        </div>
       )}
     </>
+  );
+}
+
+/** 收款單預覽的翻頁：上一頁、直接跳到某一頁、下一頁 */
+function Pager({ pages, current, onChange }: { pages: (ReceiptData | null)[][]; current: number; onChange: (n: number) => void }) {
+  return (
+    <nav aria-label="收款單翻頁" className="mb-3 flex items-center justify-center gap-2 print:hidden">
+      <button type="button" onClick={() => onChange(current - 1)} disabled={current === 0} className={buttonClass.secondary}>
+        上一頁
+      </button>
+      <select
+        aria-label="跳到第幾頁"
+        value={current}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="min-h-11 min-w-0 rounded-full border border-field bg-white px-4 text-[16px] text-ink"
+      >
+        {pages.map((page, i) => (
+          <option key={i} value={i}>
+            第 {i + 1} / {pages.length} 頁（{page[0]?.name}）
+          </option>
+        ))}
+      </select>
+      <button type="button" onClick={() => onChange(current + 1)} disabled={current >= pages.length - 1} className={buttonClass.secondary}>
+        下一頁
+      </button>
+    </nav>
   );
 }

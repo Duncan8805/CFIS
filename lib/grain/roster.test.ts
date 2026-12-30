@@ -58,7 +58,7 @@ describe("帶入上一期名單", () => {
     expect(row).not.toHaveProperty("deposit");
   });
 
-  it("上一期沒來的（沒有公斤也沒有面積）、沒有姓名的不帶", () => {
+  it("有姓名就帶，公斤、面積沒填也帶；沒有姓名的不帶", () => {
     const rows = carryOverRows([
       src({ id: 1, name: "有公斤", kg: 500, fen: null }),
       src({ id: 2, seq: 2, name: "只有面積", kg: null, fen: 0.3 }),
@@ -66,7 +66,7 @@ describe("帶入上一期名單", () => {
       src({ id: 4, seq: 4, name: "都是零", kg: 0, fen: 0 }),
       src({ id: 5, seq: 5, name: "  ", kg: 900 }),
     ]);
-    expect(rows.map((r) => r.name)).toEqual(["有公斤", "只有面積"]);
+    expect(rows.map((r) => r.name)).toEqual(["有公斤", "只有面積", "都沒有", "都是零"]);
   });
 
   it("各收購點照原本的順序，列號從 1 重新編", () => {
@@ -74,7 +74,7 @@ describe("帶入上一期名單", () => {
       src({ id: 3, siteId: 2, seq: 7, name: "乙2" }),
       src({ id: 1, siteId: 1, seq: 5, name: "甲2" }),
       src({ id: 2, siteId: 1, seq: 2, name: "甲1" }),
-      src({ id: 9, siteId: 1, seq: 3, name: "沒來", kg: null, fen: null }),
+      src({ id: 9, siteId: 1, seq: 3, name: "  " }),
       src({ id: 4, siteId: 2, seq: 1, name: "乙1" }),
     ]);
     expect(rows.map((r) => [r.siteId, r.seq, r.name])).toEqual([

@@ -47,14 +47,14 @@ export interface RosterRow {
   roundingMode: RoundingMode | null;
 }
 
-/** 上一期這一列算不算「有來」：有姓名，而且有公斤或面積 */
-export function wasActive(r: Pick<RosterSource, "name" | "kg" | "fen">): boolean {
-  return r.name.trim() !== "" && ((r.kg ?? 0) > 0 || (r.fen ?? 0) > 0);
+/** 上一期這一列要不要帶：有姓名就帶（公斤、面積還沒填也帶） */
+export function isCarryable(r: Pick<RosterSource, "name">): boolean {
+  return r.name.trim() !== "";
 }
 
 /**
  * 要帶到新一期的列：
- * - 只帶上一期有來的（空白列、上一期帶入後一直沒填的不再帶，免得越積越多）
+ * - 有姓名就帶，不管上一期有沒有填公斤、面積；沒有姓名的列不帶
  * - 帶姓名、檔號、電話、地址、編號、捨入方式；面積、公斤、入簿、收 都留空白，這一期重新填
  * - 各收購點照原本的順序，從 1 重新編列號
  */
@@ -63,7 +63,7 @@ export function carryOverRows(prev: RosterSource[], skipSites: ReadonlySet<numbe
   const nextSeq = new Map<number, number>();
   const rows: RosterRow[] = [];
   for (const r of sorted) {
-    if (skipSites.has(r.siteId) || !wasActive(r)) continue;
+    if (skipSites.has(r.siteId) || !isCarryable(r)) continue;
     const seq = (nextSeq.get(r.siteId) ?? 0) + 1;
     nextSeq.set(r.siteId, seq);
     rows.push({

@@ -104,6 +104,19 @@ body {
   color: #1a1a1a;
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.12);
 }
+/* 螢幕上一次只看一頁。不能用 display: none：帳號縮字要量得到寬度，列印才會正確 */
+@media screen {
+  .receipts {
+    position: relative;
+  }
+  .receipts .page.off {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    visibility: hidden;
+  }
+}
 .receipts .slip {
   border: 1px dashed #bbb;
   padding: 6mm;

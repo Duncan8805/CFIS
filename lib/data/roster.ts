@@ -1,6 +1,6 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
-import { carryOverRows, wasActive, type RosterSource } from "@/lib/grain/roster";
+import { carryOverRows, isCarryable, type RosterSource } from "@/lib/grain/roster";
 import { periodLabel, type Period } from "./period";
 
 const g = schema.grainRecords;
@@ -30,9 +30,9 @@ async function sourceRows(db: Db, periodId: number, siteId?: number): Promise<Ro
     .where(siteId === undefined ? eq(g.periodId, periodId) : and(eq(g.periodId, periodId), eq(g.siteId, siteId)));
 }
 
-/** 某一期裡，可以帶到下一期的有幾列（上一期有來的） */
+/** 某一期裡，可以帶到下一期的有幾列（有姓名的） */
 export async function countCarryable(periodId: number, siteId?: number): Promise<number> {
-  return (await sourceRows(getDb(), periodId, siteId)).filter(wasActive).length;
+  return (await sourceRows(getDb(), periodId, siteId)).filter(isCarryable).length;
 }
 
 /**

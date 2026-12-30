@@ -26,7 +26,7 @@ export function SaveStatus({ saving, failed, hint }: { saving: boolean; failed: 
     <div
       role="status"
       aria-live="polite"
-      className={`sticky top-[60px] z-10 mb-3 flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border px-3 py-1.5 text-[15px] md:top-0 print:hidden ${
+      className={`sticky top-[60px] z-[11] mb-3 flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border px-3 py-1.5 text-[15px] md:top-0 print:hidden ${
         state === "failed"
           ? "border-red-700 bg-red-50 text-red-800"
           : state === "saving" && slow
