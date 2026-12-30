@@ -9,7 +9,7 @@ export const inputClass =
 
 export function Section({ id, title, description, children }: { id: string; title: string; description?: ReactNode; children: ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-20 overflow-hidden rounded-xl border border-line bg-white">
+    <section id={id} className="scroll-mt-20 overflow-hidden rounded-xl bg-white">
       <div className="border-b border-line-soft px-5 py-4">
         <h2 className="text-[19px] font-bold">
           {title}
@@ -63,7 +63,7 @@ export function SaveButton({
         type="button"
         onClick={onClick}
         disabled={!dirty || status.kind === "saving"}
-        className="min-h-11 rounded-lg bg-brand-600 px-5 text-[15px] font-bold text-white hover:bg-brand-700 disabled:opacity-40"
+        className="min-h-11 rounded-full bg-brand-600 px-5 text-[15px] font-bold text-white hover:bg-brand-700 disabled:opacity-40"
       >
         <BusyLabel busy={status.kind === "saving"} busyText="儲存中…">{label}</BusyLabel>
       </button>

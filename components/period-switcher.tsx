@@ -46,8 +46,6 @@ function useSwitchPeriod(currentId: number) {
 
 /**
  * 「目前期別」選單：切換期別、新增期別。
- * - chrome：電腦版上方深色選單列裡的小按鈕
- * - mobile：手機版標題列右邊的按鈕（點了直接打開選單）
  */
 export function PeriodSwitcher({
   periods,
@@ -55,14 +53,12 @@ export function PeriodSwitcher({
   latestId,
   canCreate,
   onNavigate,
-  variant = "chrome",
 }: {
   periods: PeriodOption[];
   currentId: number;
   latestId: number;
   canCreate: boolean;
   onNavigate?: () => void;
-  variant?: "chrome" | "mobile";
 }) {
   const [open, setOpen] = useState(false);
   const { overlay, go } = useSwitchPeriod(currentId);
@@ -116,12 +112,12 @@ export function PeriodSwitcher({
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         aria-label={`${isPast ? "正在看過去的期別" : "目前期別"}：${current?.label ?? ""}，點這裡切換`}
-        className={`flex min-h-11 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-left text-[15px] ${
+        className={`flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full px-4 text-left text-[16px] ${
           isPast
             ? "border-2 border-warn-500 bg-warn-100 font-bold text-warn-800"
             : open
-              ? "border border-chrome-ink bg-white/10 text-chrome-ink"
-              : "border border-chrome-muted/60 text-chrome-ink hover:bg-white/10"
+              ? "border border-brand-600 bg-white text-brand-700"
+              : "border border-transparent bg-white text-ink hover:border-brand-600"
         }`}
       >
         <span className="tabular font-semibold">{current?.label ?? ""}</span>
@@ -134,9 +130,7 @@ export function PeriodSwitcher({
         <div
           role="menu"
           aria-label="選擇期別"
-          className={`absolute top-full z-30 mt-1.5 flex w-64 flex-col gap-0.5 rounded-lg border border-field bg-white p-1 text-ink shadow-[0_4px_12px_rgba(30,38,51,0.18)] ${
-            variant === "mobile" ? "right-0" : "left-0"
-          }`}
+          className="absolute right-0 top-full z-30 mt-1.5 flex w-64 flex-col gap-0.5 rounded-xl bg-white p-2 text-ink shadow-[0_14px_40px_rgba(14,42,28,0.24)]"
         >
           {latest && item(latest, "目前")}
           <div className="border-t border-line-soft px-3 pb-0.5 pt-1.5 text-[13px] text-muted">過去的期別</div>
@@ -191,7 +185,7 @@ export function PastPeriodBanner({ current, latest }: { current: PeriodOption; l
           type="button"
           disabled={switching}
           onClick={() => void go(latest.id)}
-          className="min-h-11 shrink-0 rounded-lg bg-brand-600 px-4 text-[15px] font-bold text-white hover:bg-brand-700 disabled:opacity-50"
+          className="min-h-11 shrink-0 rounded-full bg-brand-600 px-4 text-[15px] font-bold text-white hover:bg-brand-700 disabled:opacity-50"
         >
           {`回到 ${latest.label}`}
         </button>

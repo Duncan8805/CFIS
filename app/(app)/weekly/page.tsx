@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
 import { SitePicker } from "@/components/site-picker";
 import { requireUser } from "@/lib/auth/session";
-import { getCurrentPeriod, periodLabel } from "@/lib/data/period";
+import { getCurrentPeriod } from "@/lib/data/period";
 import { countBySite } from "@/lib/data/grain";
 import { listWeeklyRows } from "@/lib/data/weekly";
 import { getCalcSettings } from "@/lib/data/settings";
@@ -25,13 +25,6 @@ export default async function WeeklyPage({ searchParams }: { searchParams: Promi
       activeId={site.id}
       canManage={user.role === "admin"}
     >
-      <div className="print:hidden">
-        <PageHeader
-          eyebrow="週報表"
-          title={site.weeklySheetName}
-          context={`${periodLabel(period)}・收購點：${site.name}`}
-        />
-      </div>
       <WeeklySheet
         key={`${period.id}-${site.id}`}
         site={site}

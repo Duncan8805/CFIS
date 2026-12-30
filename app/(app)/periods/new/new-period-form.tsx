@@ -72,7 +72,7 @@ export function NewPeriodForm({ defaults, shared }: { defaults: Defaults; shared
   );
 
   return (
-    <section aria-labelledby="new-period-h" className="mx-auto flex w-full max-w-[720px] flex-col rounded-xl border border-line bg-white">
+    <section aria-labelledby="new-period-h" className="mx-auto flex w-full max-w-[720px] flex-col rounded-xl bg-white">
       {busy && <BusyOverlay label={carryRoster ? "建立期別、帶入名單中…" : "建立期別中…"} />}
       <header className="flex items-start gap-3 border-b border-line-soft px-6 pb-3.5 pt-5">
         <div className="flex-1">
@@ -184,7 +184,7 @@ export function NewPeriodForm({ defaults, shared }: { defaults: Defaults; shared
           type="button"
           disabled={busy || !!done}
           onClick={submit}
-          className="h-[46px] rounded-lg bg-brand-600 px-[22px] text-[15px] font-bold text-white hover:bg-brand-700 disabled:opacity-50"
+          className="h-[46px] rounded-full bg-brand-600 px-[22px] text-[15px] font-bold text-white hover:bg-brand-700 disabled:opacity-50"
         >
           {`建立 ${label}`}
         </button>

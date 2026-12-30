@@ -39,7 +39,10 @@ export function PageHeader({
 /** 頁首的按鈕樣式 */
 export const buttonClass = {
   primary:
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-brand-600 bg-brand-600 px-4 text-[15px] font-bold text-white hover:border-brand-700 hover:bg-brand-700 disabled:opacity-50",
+    "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-brand-600 bg-brand-600 px-5 text-[16px] font-bold text-white hover:border-brand-700 hover:bg-brand-700 disabled:opacity-50",
   secondary:
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-field bg-white px-4 text-[15px] text-ink hover:border-brand-600 hover:text-brand-700 disabled:opacity-50",
+    "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-field bg-white px-5 text-[16px] text-ink hover:border-brand-600 hover:text-brand-700 disabled:opacity-50",
+  /** 深綠色塊上最重要的按鈕 */
+  gold:
+    "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-gold px-5 text-[16px] font-bold text-gold-ink hover:bg-[#f7d778] disabled:opacity-60",
 };

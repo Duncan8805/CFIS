@@ -39,7 +39,7 @@ export function BusyOverlay({ label, block = true }: { label: string; block?: bo
       aria-live="polite"
       className={`busy-overlay no-print fixed inset-0 z-50 flex items-center justify-center ${block ? "bg-black/20" : "pointer-events-none"}`}
     >
-      <div className="flex flex-col items-center gap-3 rounded-xl border border-line bg-white px-8 py-6 text-[17px] font-bold text-ink shadow-[0_4px_16px_rgba(30,38,51,0.25)]">
+      <div className="flex flex-col items-center gap-3 rounded-xl bg-white px-8 py-6 text-[17px] font-bold text-ink shadow-[0_4px_16px_rgba(30,38,51,0.25)]">
         <Spinner className="size-10 border-4 text-brand-600" />
         {label}
       </div>

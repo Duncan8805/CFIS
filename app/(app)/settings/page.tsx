@@ -22,7 +22,7 @@ export default async function SettingsPage() {
     return (
       <>
         <PageHeader title="設定" />
-        <p className="rounded-xl border border-line bg-white p-5 text-[15px] text-muted">
+        <p className="rounded-xl bg-white p-5 text-[15px] text-muted">
           只有管理員可以修改設定。需要調整收購點、計算參數或帳號時，請找管理員。
         </p>
       </>

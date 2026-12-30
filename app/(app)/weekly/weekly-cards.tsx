@@ -15,7 +15,7 @@ export function WeeklyCards({ rows, save }: { rows: WRow[]; save: WeeklySaveFn }
 
   return (
     <>
-      <ul className="flex flex-col overflow-hidden rounded-xl border border-line bg-white">
+      <ul className="flex flex-col overflow-hidden rounded-xl bg-white">
         {rows.map((r, i) => (
           <li key={r.row.entryId} className="border-b border-line-soft last:border-b-0">
             <button
@@ -109,11 +109,11 @@ function EditSheet({ r, save, onClose }: { r: WRow; save: WeeklySaveFn; onClose:
           e.preventDefault();
           submit();
         }}
-        className="pb-safe max-h-[88dvh] overflow-y-auto rounded-t-[4px] border-t border-line bg-white p-4"
+        className="pb-safe max-h-[88dvh] overflow-y-auto rounded-t-2xl border-t border-line bg-white p-4"
       >
         <div className="mb-1 flex items-center">
           <h2 className="text-[20px] font-bold">{r.row.name}</h2>
-          <button type="button" onClick={requestClose} className="ml-auto min-h-12 rounded-lg border border-field px-4 text-[17px] text-ink">
+          <button type="button" onClick={requestClose} className="ml-auto min-h-12 rounded-full border border-field px-4 text-[17px] text-ink">
             取消
           </button>
         </div>
@@ -144,7 +144,7 @@ function EditSheet({ r, save, onClose }: { r: WRow; save: WeeklySaveFn; onClose:
         <button
           type="submit"
           disabled={busy}
-          className="mt-4 h-[52px] w-full rounded-lg bg-brand-600 text-[17px] font-bold text-white disabled:opacity-50"
+          className="mt-4 h-[52px] w-full rounded-full bg-brand-600 text-[17px] font-bold text-white disabled:opacity-50"
         >
           <BusyLabel busy={busy} busyText="儲存中…">儲存</BusyLabel>
         </button>

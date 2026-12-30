@@ -1,17 +1,17 @@
 @import "tailwindcss";
 
-/* 主色取自長富的圖示（稻綠）；稻穀金只用在選單「目前這一頁」；橘色只用在「要注意」的地方 */
+/* 主色取自長富的圖示（稻綠）；稻穀金用在最重要的一塊；橘色只用在「要注意」的地方 */
 @theme {
   --color-brand-50: #edf5f0;
   --color-brand-100: #d8eadf;
   --color-brand-200: #a9cfb9;
   --color-brand-500: #3a8762;
-  --color-brand-600: #266a49;
-  --color-brand-700: #1a5237;
-  --color-paper: #f4f6f3;
+  --color-brand-600: #1c5a3d;
+  --color-brand-700: #143d2a;
+  --color-paper: #eef1ea;
   --color-panel: #fafbf9;
   --color-calc: #f6f8f5;
-  --color-head: #f0f3ee;
+  --color-head: #f3f6f1;
   --color-line: #d8dfd7;
   --color-line-soft: #e6ebe4;
   --color-field: #b6c1b7;
@@ -26,12 +26,19 @@
   --color-warn-500: #b4530a;
   --color-warn-700: #8a3f06;
   --color-warn-800: #6e3204;
-  /* 選單上標示目前這一頁的稻穀金 */
-  --color-gold: #ecbf4b;
-  /* 上方深綠選單列 */
-  --color-chrome: #1b4632;
+  /* 稻穀金色塊，和放在上面的深色字 */
+  --color-gold: #f2c84f;
+  --color-gold-ink: #33270a;
+  /* 深綠色塊 */
+  --color-chrome: #143d2a;
+  --color-chrome-soft: #24543c;
+  --color-chrome-hover: #2f6549;
   --color-chrome-ink: #f4f8f4;
   --color-chrome-muted: #c5d9cc;
+  /* 圓角：輸入框、卡片、大色塊 */
+  --radius-lg: 0.75rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.75rem;
   --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", ui-sans-serif, system-ui, sans-serif;
   /* 數字：每個數字一樣寬，上下對得齊；中文退回一般的黑體 */
   --font-num: "IBM Plex Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", ui-sans-serif, sans-serif;
@@ -57,6 +64,10 @@ body {
 
 /* 用鍵盤操作時看得到游標在哪 */
 :where(a, button, summary, [type="checkbox"], [type="radio"]):focus-visible {
+  outline: 3px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
+.on-dark :where(a, button, select, input):focus-visible {
   outline: 3px solid var(--color-gold);
   outline-offset: 2px;
 }

@@ -45,8 +45,8 @@ export function SettingsTabs({ tabs }: { tabs: SettingsTab[] }) {
                     history.replaceState(history.state, "", `#${t.id}`);
                     setActive(t.id);
                   }}
-                  className={`flex min-h-11 items-center justify-center whitespace-nowrap rounded-lg px-3 text-[16px] lg:justify-start lg:px-4 ${
-                    on ? "bg-brand-600 font-bold text-white" : "text-ink-2 hover:bg-brand-50 hover:text-brand-700"
+                  className={`flex min-h-11 items-center justify-center whitespace-nowrap rounded-full px-3 text-[16px] lg:justify-start lg:px-4 ${
+                    on ? "bg-chrome font-bold text-white" : "text-ink-2 hover:bg-white hover:text-brand-700"
                   }`}
                 >
                   {t.label}

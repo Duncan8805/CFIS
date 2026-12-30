@@ -62,7 +62,7 @@ export function WeeklyGrid({ rows, save }: { rows: WRow[]; save: WeeklySaveFn })
 
   return (
     // 表格自己上下左右捲動，標頭固定在上面：往下滑也看得到每一欄要填什麼
-    <div className="max-h-[calc(100dvh-4.5rem)] overflow-auto scroll-pt-14 rounded-xl border border-line bg-white">
+    <div className="max-h-[calc(100dvh-4.5rem)] overflow-auto scroll-pt-14 rounded-lg border border-line bg-white">
       <table data-grid={GRID_ID} className="w-full min-w-[1040px] border-collapse text-[15px]">
         <thead className="sticky top-0 z-10 bg-head text-[15px] shadow-[0_2px_0_var(--color-line)]">
           <tr className="border-b-2 border-line">

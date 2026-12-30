@@ -51,7 +51,7 @@ export function CarryRoster({
         type="button"
         disabled={busy}
         onClick={run}
-        className="min-h-11 rounded-lg bg-brand-600 px-4 text-[15px] font-bold text-white hover:bg-brand-700 disabled:opacity-50"
+        className="min-h-11 rounded-full bg-brand-600 px-4 text-[15px] font-bold text-white hover:bg-brand-700 disabled:opacity-50"
       >
         帶入名單
       </button>

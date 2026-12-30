@@ -5,7 +5,7 @@ import { SitePicker } from "@/components/site-picker";
 import { calcGrain, effectiveRoundingMode } from "@/lib/calc";
 import { requireUser } from "@/lib/auth/session";
 import { getDb, schema } from "@/lib/db";
-import { getCurrentPeriod, periodLabel } from "@/lib/data/period";
+import { getCurrentPeriod } from "@/lib/data/period";
 import { countBySite, listGrainRecords } from "@/lib/data/grain";
 import { getCalcSettings } from "@/lib/data/settings";
 import { listSites, pickSite, rememberedSite } from "@/lib/data/sites";
@@ -66,13 +66,6 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
       activeId={site.id}
       canManage={user.role === "admin"}
     >
-      <div className="print:hidden">
-        <PageHeader
-          eyebrow="收款單"
-          title={site.name}
-          context={`${periodLabel(period)}・收購點：${site.name}`}
-        />
-      </div>
       <ReceiptsClient key={`${period.id}-${site.id}`} siteName={site.name} receipts={receipts} accounts={accounts} />
     </SitePicker>
   );

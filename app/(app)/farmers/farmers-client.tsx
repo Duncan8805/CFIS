@@ -69,7 +69,7 @@ export function FarmersClient({
       type="button"
       aria-pressed={filter === key}
       onClick={() => setFilter(key)}
-      className={`min-h-11 whitespace-nowrap rounded-lg border px-3.5 text-[15px] ${
+      className={`min-h-11 whitespace-nowrap rounded-full border px-3.5 text-[15px] ${
         filter === key ? "border-brand-600 bg-brand-600 font-bold text-white" : "border-field bg-white text-ink-2 hover:border-brand-600"
       }`}
     >
@@ -110,7 +110,7 @@ export function FarmersClient({
       </div>
 
       <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
-        <section aria-label="農民清單" className="min-w-0 flex-1 overflow-hidden rounded-xl border border-line bg-white">
+        <section aria-label="農民清單" className="min-w-0 flex-1 overflow-hidden rounded-xl bg-white">
           {/* 清單自己捲動，標頭固定在上面（手機版扣掉上方標題列、下方分頁列的高度） */}
           <div className="max-h-[calc(100dvh-9rem)] overflow-auto scroll-pt-12 md:max-h-[calc(100dvh-4.5rem)]">
             <table className="w-full min-w-[640px] border-collapse whitespace-nowrap text-[15px] [&_td]:border-b [&_td]:border-line-soft">
@@ -163,7 +163,7 @@ export function FarmersClient({
           <div className="flex flex-wrap items-center gap-3 border-t border-line bg-head px-3 py-1.5 text-[14px] text-ink-2">
             顯示 {Math.min(limit, filtered.length)} 筆，共 {filtered.length} 筆（「本期」是 {periodLabel}）
             {filtered.length > limit && (
-              <button type="button" onClick={() => setLimit((n) => n + PAGE * 4)} className="ml-auto min-h-11 rounded-lg px-2 font-bold text-brand-600 hover:bg-brand-50">
+              <button type="button" onClick={() => setLimit((n) => n + PAGE * 4)} className="ml-auto min-h-11 rounded-full px-2 font-bold text-brand-600 hover:bg-brand-50">
                 再顯示 {Math.min(PAGE * 4, filtered.length - limit)} 筆
               </button>
             )}
@@ -320,11 +320,11 @@ function FarmerPanel({
     .map((k) => ({ phone: "電話", name: "姓名", address: "地址", fileNo: "檔號" })[k]);
 
   return (
-    <aside aria-label="農民資料" className="flex w-full shrink-0 flex-col gap-4 rounded-xl border border-line bg-white p-4 xl:w-[400px]">
+    <aside aria-label="農民資料" className="flex w-full shrink-0 flex-col gap-4 rounded-xl bg-white p-4 xl:w-[400px]">
       <div className="-mx-4 -mt-4 flex items-center gap-2 border-b border-line bg-head px-4 py-1.5">
         <h2 className="min-w-0 flex-1 truncate text-[16px] font-bold">{farmer ? farmer.name : "新增農民"}</h2>
         {farmer?.fileNo && <span className="tabular text-[14px] font-medium text-brand-700">{farmer.fileNo}</span>}
-        <button type="button" onClick={requestClose} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-field bg-white px-3 text-[15px] text-ink hover:border-brand-600">
+        <button type="button" onClick={requestClose} className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-field bg-white px-3 text-[15px] text-ink hover:border-brand-600">
           關閉
         </button>
       </div>
@@ -359,11 +359,11 @@ function FarmerPanel({
               type="button"
               disabled={busy}
               onClick={() => apply(true)}
-              className="min-h-11 rounded-lg bg-brand-600 px-4 text-[15px] font-bold text-white disabled:opacity-50"
+              className="min-h-11 rounded-full bg-brand-600 px-4 text-[15px] font-bold text-white disabled:opacity-50"
             >
               更新本期 {confirm.n} 筆
             </button>
-            <button type="button" disabled={busy} onClick={() => apply(false)} className="min-h-11 rounded-lg border border-field bg-white px-4 text-[15px]">
+            <button type="button" disabled={busy} onClick={() => apply(false)} className="min-h-11 rounded-full border border-field bg-white px-4 text-[15px]">
               只改名冊
             </button>
           </div>
@@ -379,14 +379,14 @@ function FarmerPanel({
             type="button"
             disabled={busy || !dirty}
             onClick={save}
-            className="min-h-11 flex-1 rounded-lg bg-brand-600 text-[15px] font-bold text-white hover:bg-brand-700 disabled:opacity-40"
+            className="min-h-11 flex-1 rounded-full bg-brand-600 text-[15px] font-bold text-white hover:bg-brand-700 disabled:opacity-40"
           >
             <BusyLabel busy={busy} busyText="儲存中…">{farmer ? "儲存" : "新增"}</BusyLabel>
           </button>
           <button
             type="button"
             onClick={() => (dirty ? setForm(initial) : onClose())}
-            className="min-h-11 rounded-lg border border-field bg-white px-4 text-[15px]"
+            className="min-h-11 rounded-full border border-field bg-white px-4 text-[15px]"
           >
             {dirty ? "取消修改" : "關閉"}
           </button>

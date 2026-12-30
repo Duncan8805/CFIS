@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { count, isNull } from "drizzle-orm";
-import { buttonClass, PageHeader } from "@/components/page-header";
+import { buttonClass } from "@/components/page-header";
 import { requireUser } from "@/lib/auth/session";
 import { getDb, schema } from "@/lib/db";
-import { getCurrentPeriod, periodLabel } from "@/lib/data/period";
+import { getCurrentPeriod } from "@/lib/data/period";
+import { weeklyTotals } from "@/lib/calc/weeks";
 import { lastChange, periodSummary } from "@/lib/data/summary";
 
 const fmt = (n: number) => n.toLocaleString("zh-TW", { maximumFractionDigits: 2 });
@@ -14,12 +15,27 @@ function when(d: Date) {
   return `${t.getUTCMonth() + 1}/${t.getUTCDate()} ${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}`;
 }
 
-interface Todo {
-  title: string;
-  detail: string;
-  action: string;
-  href: string;
+/** 週報表填好的比例，畫成一圈 */
+function Ring({ done, total }: { done: number; total: number }) {
+  const length = 2 * Math.PI * 15;
+  return (
+    <svg viewBox="0 0 36 36" className="size-10 shrink-0 -rotate-90 fill-none" strokeWidth={4} aria-hidden="true">
+      <circle cx="18" cy="18" r="15" className="stroke-line" />
+      {done > 0 && (
+        <circle
+          cx="18"
+          cy="18"
+          r="15"
+          strokeLinecap="round"
+          strokeDasharray={`${(length * done) / total} ${length}`}
+          className={done < total ? "stroke-warn-500" : "stroke-brand-600"}
+        />
+      )}
+    </svg>
+  );
 }
+
+const MAX_PENDING = 3;
 
 export default async function Home() {
   const [user, period] = await Promise.all([requireUser(), getCurrentPeriod()]);
@@ -29,234 +45,164 @@ export default async function Home() {
     getDb().select({ n: count() }).from(schema.farmers).where(isNull(schema.farmers.fileNo)),
   ]);
   const { sites, totals } = summary;
-  const activeSites = sites.filter((s) => s.site.active);
+  const weeks = weeklyTotals(summary.weekly);
+  const weekMax = Math.max(1, ...weeks.map((w) => w.kg));
 
-  const noAgent = activeSites.filter((s) => s.site.remarkMode === "agent_contact" && !s.site.agentContact);
-  const pendingSites = sites.filter((s) => s.weeklyPending > 0).sort((a, b) => b.weeklyPending - a.weeklyPending);
-  const todos: Todo[] = [
-    ...pendingSites.map((s) => ({
-      title: `${s.site.weeklySheetName}：週報表 ${s.weeklyPending} 筆沒有日期或水分`,
-      detail: s.weeklyPending === s.count ? "整張週報表都還沒填" : `共 ${s.count} 筆，其他已填好`,
-      action: "去補",
-      href: `/weekly?site=${s.site.id}`,
-    })),
-    ...sites
-      .filter((s) => s.noName > 0)
-      .map((s) => ({
-        title: `${s.site.name}：${s.noName} 筆沒有姓名`,
-        detail: "",
-        action: "查看",
-        href: `/grain?site=${s.site.id}`,
-      })),
+  const pending = sites.filter((s) => s.weeklyPending > 0).sort((a, b) => b.weeklyPending - a.weeklyPending);
+  const noAgent = sites.filter((s) => s.site.active && s.site.remarkMode === "agent_contact" && !s.site.agentContact);
+  // 週報表以外要處理的事
+  const others = [
+    ...sites.filter((s) => s.noName > 0).map((s) => ({ label: `${s.site.name}沒有姓名`, value: `${s.noName} 筆`, href: `/grain?site=${s.site.id}` })),
     ...(noAgent.length
       ? [
           {
-            title: noAgent.length === 1 ? `${noAgent[0].site.name}：代收人電話未填` : `${noAgent.length} 個收購點的代收人電話未填`,
-            detail: noAgent.length > 1 ? noAgent.map((s) => s.site.name).join("、") : "",
-            action: "設定",
+            label: noAgent.length === 1 ? `${noAgent[0].site.name}代收人電話` : "代收人電話",
+            value: noAgent.length === 1 ? "沒填" : `${noAgent.length} 個沒填`,
             href: `/settings/sites?edit=${noAgent[0].site.id}`,
           },
         ]
       : []),
-    ...(noFileNo.n > 0
-      ? [
-          {
-            title: `農民名冊：${noFileNo.n} 位還沒有檔號`,
-            detail: "",
-            action: "去補",
-            href: "/farmers",
-          },
-        ]
-      : []),
+    ...(noFileNo.n > 0 ? [{ label: "農民沒有檔號", value: `${fmt(noFileNo.n)} 位`, href: "/farmers" }] : []),
   ];
-
-  const stats = [
-    { label: "公糧筆數", value: fmt(totals.count), sub: `${activeSites.length} 個收購點` },
-    { label: "總公斤", value: fmt(totals.kg), sub: "" },
-    {
-      label: "週報表待補",
-      value: fmt(totals.weeklyPending),
-      sub: pendingSites.length
-        ? pendingSites
-            .slice(0, 3)
-            .map((s) => `${s.site.weeklySheetName} ${s.weeklyPending}`)
-            .join("、") + (pendingSites.length > 3 ? "…" : "")
-        : "全部填好了",
-      warn: totals.weeklyPending > 0,
-    },
-    {
-      label: "收",
-      unit: "NT$",
-      value: fmt(Math.round(totals.collect)),
-      sub: [
-        totals.collectText ? `另有 ${totals.collectText} 筆寫「扣」` : "",
-        totals.depositMissing ? `${totals.depositMissing} 筆入簿未填` : "",
-      ]
-        .filter(Boolean)
-        .join("・"),
-      brand: true,
-    },
-  ];
-
-  // 合計列：跟各列同一套算法
-  const named = sites.reduce((n, s) => n + (s.count - s.noName), 0);
-  const cell = "border-b border-line-soft px-3 py-2.5";
+  const row = "flex min-h-11 items-center justify-between gap-3 text-[16px] underline-offset-4 hover:underline";
+  const link = "relative inline-flex min-h-11 items-center text-brand-600 underline-offset-4 hover:underline";
 
   return (
-    <div className="max-w-[1280px]">
-      <PageHeader
-        title="本期總覽"
-        context={`${periodLabel(period)}・${activeSites.length} 個收購點`}
-        description={change ? `最後修改 ${when(change.at)}${change.by ? `（${change.by}）` : ""}` : undefined}
-        actions={
-          <>
-            {user.role === "admin" && (
-              <Link href="/import" className={buttonClass.secondary}>
-                匯入 Excel
+    <div className="mx-auto max-w-[1440px]">
+      <h1 className="sr-only">本期總覽</h1>
+      <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-[2fr_1fr]">
+        <section aria-label="本期數字" className="on-dark flex min-w-0 flex-wrap items-center gap-x-12 gap-y-7 rounded-2xl bg-chrome p-6 text-white md:p-7">
+          <div className="max-md:w-full">
+            <p className="text-[18px] text-chrome-muted">這一期收了</p>
+            <p className="tabular text-[46px] font-semibold leading-[1.1] tracking-[-0.02em] md:text-[64px]">{fmt(totals.kg)}</p>
+            <p className="text-[18px] text-chrome-muted">公斤</p>
+            <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3">
+              <div>
+                <dt className="text-[15px] text-chrome-muted">筆數</dt>
+                <dd className="tabular text-[24px] font-semibold leading-tight">{fmt(totals.count)}</dd>
+              </div>
+              <div>
+                <dt className="text-[15px] text-chrome-muted">收</dt>
+                <dd className="tabular text-[24px] font-semibold leading-tight">{fmt(Math.round(totals.collect))}</dd>
+                <dd className="text-[14px] text-chrome-muted">
+                  {[
+                    totals.depositMissing ? `${fmt(totals.depositMissing)} 筆入簿未填` : "",
+                    totals.collectText ? `${fmt(totals.collectText)} 筆寫「扣」` : "",
+                  ]
+                    .filter(Boolean)
+                    .join("，")}
+                </dd>
+              </div>
+            </dl>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <Link href="/grain" className={buttonClass.gold}>
+                輸入公糧
               </Link>
-            )}
-            <Link href="/grain" className={buttonClass.primary}>
-              ＋ 輸入公糧
-            </Link>
-          </>
-        }
-      />
-
-      {/* 一條有直線分隔的數字列（像試算表的表頭），不是一張張卡片 */}
-      <section
-        aria-label="本期數字"
-        className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line-soft xl:grid-cols-4"
-      >
-        {stats.map((s) => (
-          <div key={s.label} className="flex min-w-0 flex-col gap-0.5 bg-white px-4 py-3">
-            <span className="text-[14px] text-muted">{s.label}</span>
-            <span
-              className={`tabular whitespace-nowrap text-[19px] font-semibold leading-tight md:text-[24px] xl:text-[26px] ${s.warn ? "text-warn-700" : s.brand ? "text-brand-700" : "text-ink"}`}
-            >
-              {s.unit && <span className="max-md:hidden">{s.unit} </span>}
-              {s.value}
-            </span>
-            {s.sub && <span className="text-[14px] text-muted md:truncate">{s.sub}</span>}
-          </div>
-        ))}
-      </section>
-
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-        <section
-          aria-labelledby="sites-h"
-          className="min-w-0 flex-1 overflow-hidden rounded-xl border border-line bg-white order-2 lg:order-1"
-        >
-          <div className="flex flex-wrap items-baseline gap-x-3 border-b border-line bg-head px-3.5 py-2.5">
-            <h2 id="sites-h" className="text-[16px] font-bold">
-              各收購點
-            </h2>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] border-collapse whitespace-nowrap text-[15px]">
-              <thead>
-                <tr className="bg-head text-left text-[15px] text-ink-2">
-                  <th className="w-10 border-b border-line-soft px-1 py-2 text-center text-[13px] font-medium text-muted">#</th>
-                  <th className={`${cell} font-bold`}>收購點</th>
-                  <th className={`${cell} text-right font-bold`}>筆數</th>
-                  <th className={`${cell} text-right font-bold`}>公斤</th>
-                  <th className={`${cell} font-bold`}>週報表（日期、水分）</th>
-                  <th className={`${cell} font-bold`}>前往</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sites.map((s, i) => {
-                  const named = s.count - s.noName;
-                  const done = named - s.weeklyPending;
-                  const complete = s.weeklyPending === 0;
-                  return (
-                    <tr key={s.site.id}>
-                      <td className="tabular border-b border-line-soft px-1 text-center text-[13px] text-muted">{i + 1}</td>
-                      <td className={`${cell} font-medium`}>
-                        <Link href={`/grain?site=${s.site.id}`} className="inline-flex min-h-11 min-w-16 items-center text-ink underline-offset-4 hover:text-brand-700 hover:underline lg:min-h-0 lg:min-w-0">
-                          {s.site.name}
-                        </Link>
-                        {!s.site.active && <span className="ml-2 text-[13px] text-muted">停用</span>}
-                      </td>
-                      <td className={`${cell} tabular text-right`}>{s.count}</td>
-                      <td className={`${cell} tabular text-right`}>{fmt(s.kg)}</td>
-                      <td className={`${cell} ${s.count > 0 && !complete ? "bg-warn-50" : ""}`}>
-                        {s.count > 0 && (
-                          <span className={`text-[14px] ${complete ? "text-ink-2" : "font-bold text-warn-800"}`}>
-                            {complete ? (
-                              "✓ 完成"
-                            ) : (
-                              <>
-                                <span className="tabular">
-                                  {done} / {named}
-                                </span>
-                                <span className="ml-2">缺 </span><span className="tabular">{s.weeklyPending}</span>
-                              </>
-                            )}
-                          </span>
-                        )}
-                      </td>
-                      <td className={`${cell} text-[15px]`}>
-                        <Link href={`/grain?site=${s.site.id}`} className="inline-flex min-h-11 items-center px-1 text-brand-600 underline-offset-4 hover:text-brand-700 hover:underline lg:min-h-0 lg:px-0">
-                          公糧
-                        </Link>
-                        ・
-                        <Link href={`/weekly?site=${s.site.id}`} className="inline-flex min-h-11 items-center px-1 text-brand-600 underline-offset-4 hover:text-brand-700 hover:underline lg:min-h-0 lg:px-0">
-                          週報表
-                        </Link>
-                        ・
-                        <Link href={`/receipts?site=${s.site.id}`} className="inline-flex min-h-11 items-center px-1 text-brand-600 underline-offset-4 hover:text-brand-700 hover:underline lg:min-h-0 lg:px-0">
-                          收款單
-                        </Link>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-              {sites.length > 0 && (
-                <tfoot>
-                  <tr className="bg-head font-bold [&>td]:border-line">
-                    <td className="border-b px-1" />
-                    <td className={cell}>合計</td>
-                    <td className={`${cell} tabular text-right`}>{fmt(totals.count)}</td>
-                    <td className={`${cell} tabular text-right`}>{fmt(totals.kg)}</td>
-                    <td className={`${cell} tabular text-[14px]`}>
-                      {named - totals.weeklyPending} / {named}
-                    </td>
-                    <td className={cell} />
-                  </tr>
-                </tfoot>
+              {user.role === "admin" && (
+                <Link href="/import" className="inline-flex min-h-11 items-center rounded-full bg-chrome-soft px-5 text-[16px] text-white hover:bg-chrome-hover">
+                  匯入 Excel
+                </Link>
               )}
-            </table>
+            </div>
           </div>
+          {weeks.length > 0 && (
+            <div className="min-w-0 flex-1 basis-72">
+              <h2 className="mb-3 text-[15px] text-chrome-muted">每週進倉（萬公斤）</h2>
+              <ol className="flex gap-1.5 md:gap-2">
+                {weeks.map((w, i) => (
+                  <li key={i} className="tabular flex min-w-0 flex-1 flex-col items-center gap-1.5 text-[13px] text-chrome-muted">
+                    <span className="flex h-[150px] w-full max-w-16 flex-col justify-end gap-1 text-center md:h-[200px]">
+                      {(w.kg / 10000).toLocaleString("zh-TW", { maximumFractionDigits: 1 })}
+                      <span
+                        className={`block rounded-md ${w.kg === weekMax ? "bg-gold" : "bg-brand-500"}`}
+                        style={{ height: `${Math.max(2, (w.kg / weekMax) * 84)}%` }}
+                      />
+                    </span>
+                    {w.label}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
         </section>
 
-        {todos.length > 0 && (
-          <section
-            aria-labelledby="todo-h"
-            className="overflow-hidden rounded-xl border border-warn-line bg-white order-1 lg:order-2 lg:w-[360px] lg:shrink-0"
-          >
-            <h2 id="todo-h" className="border-b border-warn-line bg-warn-50 px-3.5 py-2.5 text-[16px] font-bold text-warn-800">
-              待處理　<span className="tabular">{todos.length}</span>
-            </h2>
-            <ul className="flex flex-col">
-              {todos.slice(0, 8).map((t) => (
-                <li key={t.title} className="flex items-center gap-3 border-b border-line-soft px-3.5 py-2.5 last:border-b-0">
-                  <div className="min-w-0 flex-1">
-                    <div className="font-medium">{t.title}</div>
-                    {t.detail && <div className="text-[14px] text-muted">{t.detail}</div>}
-                  </div>
-                  <Link
-                    href={t.href}
-                    className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-field bg-white px-3 text-[15px] font-bold text-brand-700 hover:border-brand-600"
-                  >
-                    {t.action}
+        <section aria-label="待處理" className="flex flex-col rounded-2xl bg-gold p-6 text-gold-ink md:p-7">
+          {totals.weeklyPending > 0 ? (
+            <>
+              <p className="tabular text-[52px] font-semibold leading-none">{fmt(totals.weeklyPending)}</p>
+              <h2 className="mt-1.5 text-[19px] font-bold">筆週報表還沒填完</h2>
+            </>
+          ) : (
+            <h2 className="text-[26px] font-bold leading-snug">{totals.count > 0 ? "週報表都填完了" : "這一期還沒有資料"}</h2>
+          )}
+          <ul className="mt-3">
+            {pending.slice(0, MAX_PENDING).map((s) => (
+              <li key={s.site.id}>
+                <Link href={`/weekly?site=${s.site.id}`} className={row}>
+                  <span>{s.site.weeklySheetName}</span>
+                  <b className="tabular">{s.weeklyPending} 筆</b>
+                </Link>
+              </li>
+            ))}
+            {pending.length > MAX_PENDING && <li className="flex min-h-9 items-center text-[15px]">還有 {pending.length - MAX_PENDING} 個收購點</li>}
+          </ul>
+          {others.length > 0 && (
+            <ul className="mt-2 border-t border-gold-ink/20 pt-2">
+              {others.map((o) => (
+                <li key={o.label}>
+                  <Link href={o.href} className={row}>
+                    <span>{o.label}</span>
+                    <b className="tabular">{o.value}</b>
                   </Link>
                 </li>
               ))}
             </ul>
-          </section>
+          )}
+        </section>
+      </div>
+
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 px-1">
+        <h2 className="text-[21px] font-bold">各收購點</h2>
+        {change && (
+          <p className="text-[15px] text-muted">
+            最後修改 {when(change.at)}
+            {change.by ? `（${change.by}）` : ""}
+          </p>
         )}
       </div>
+      <ul className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        {sites.map((s) => {
+          const named = s.count - s.noName;
+          return (
+            <li key={s.site.id} className="relative flex flex-col rounded-xl bg-white px-5 pb-2 pt-4 transition-shadow hover:shadow-[0_8px_24px_rgba(20,61,42,0.14)]">
+              <div className="flex min-h-10 items-center justify-between gap-2">
+                <h3 className="min-w-0 text-[18px] font-bold">
+                  {/* 整張卡片都可以點，打開公糧 */}
+                  <Link href={`/grain?site=${s.site.id}`} className="after:absolute after:inset-0 after:rounded-xl">
+                    {s.site.name}
+                  </Link>
+                  {!s.site.active && <span className="ml-2 text-[14px] font-normal text-muted">停用</span>}
+                </h3>
+                {named > 0 && <Ring done={named - s.weeklyPending} total={named} />}
+              </div>
+              <p className="tabular mt-1 text-[24px] font-semibold leading-tight">
+                {fmt(s.kg)} <span className="text-[15px] font-normal text-muted">公斤</span>
+              </p>
+              <p className={`text-[15px] ${s.weeklyPending > 0 ? "font-bold text-warn-700" : "text-muted"}`}>
+                {s.count === 0 ? "還沒有資料" : `${s.count} 筆，週報表${s.weeklyPending > 0 ? `缺 ${s.weeklyPending} 筆` : "完成"}`}
+              </p>
+              <div className="mt-auto flex gap-5 pt-1 text-[15px]">
+                <Link href={`/weekly?site=${s.site.id}`} className={link}>
+                  週報表
+                </Link>
+                <Link href={`/receipts?site=${s.site.id}`} className={link}>
+                  收款單
+                </Link>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

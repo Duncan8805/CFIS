@@ -195,7 +195,7 @@ function MoistureTable({ periodId, rows }: { periodId: number; rows: { moisture:
                   type="button"
                   onClick={() => setForm((f) => f.filter((_, j) => j !== i))}
                   aria-label={`刪除第 ${i + 1} 列`}
-                  className="min-h-11 whitespace-nowrap rounded-lg px-3 font-sans text-[15px] text-red-700 hover:bg-red-50 hover:underline"
+                  className="min-h-11 whitespace-nowrap rounded-full px-3 font-sans text-[15px] text-red-700 hover:bg-red-50 hover:underline"
                 >
                   刪除
                 </button>
@@ -208,7 +208,7 @@ function MoistureTable({ periodId, rows }: { periodId: number; rows: { moisture:
         <button
           type="button"
           onClick={() => setForm((f) => [...f, { moisture: "", rate: "" }])}
-          className="min-h-11 rounded-lg border border-field bg-white px-4 text-[15px] text-ink hover:border-brand-600"
+          className="min-h-11 rounded-full border border-field bg-white px-4 text-[15px] text-ink hover:border-brand-600"
         >
           ＋ 加一列
         </button>

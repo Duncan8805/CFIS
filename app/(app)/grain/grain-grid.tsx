@@ -95,7 +95,7 @@ export function GrainGrid({
   const anySplit = rows.some((r) => r.record.planKg !== null || r.record.guideKg !== null);
 
   return (
-    <section aria-label="公糧表" className="overflow-hidden rounded-xl border border-line bg-white">
+    <section aria-label="公糧表" className="overflow-hidden rounded-lg border border-line bg-white">
       {/* 表格自己上下左右捲動：標頭固定在上面、合計固定在下面，往下滑也看得到每一欄要填什麼。
           scroll-padding 讓方向鍵移動時，格子不會被固定的標頭、合計蓋住 */}
       <div className="max-h-[calc(100dvh-4.5rem)] overflow-auto scroll-pb-14 scroll-pl-32 scroll-pt-24">
@@ -211,7 +211,7 @@ export function GrainGrid({
                   type="button"
                   onClick={add}
                   disabled={adding}
-                  className="min-h-10 rounded-lg px-2 font-bold text-brand-600 hover:bg-brand-50 hover:text-brand-700 disabled:text-muted"
+                  className="min-h-10 rounded-full px-2 font-bold text-brand-600 hover:bg-brand-50 hover:text-brand-700 disabled:text-muted"
                 >
                   <BusyLabel busy={adding} busyText="新增中…">＋ 新增一筆</BusyLabel>
                 </button>

@@ -101,7 +101,7 @@ export function RetentionSection({
         </InfoTip>
       </h2>
 
-      <div className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line-soft lg:grid-cols-4">
+      <div className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-line-soft lg:grid-cols-4">
         {kpis.map((k) => (
           <div key={k.label} className="flex min-w-0 flex-col gap-0.5 bg-white px-4 py-3">
             <span className="truncate text-[14px] text-muted">{k.label}</span>

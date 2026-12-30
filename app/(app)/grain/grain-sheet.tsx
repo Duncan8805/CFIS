@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { BusyLabel } from "@/components/busy";
 import {
   createGrainRecord,
@@ -23,9 +23,9 @@ import {
   type GrainRecordDto,
 } from "@/lib/grain/fields";
 import { FailedCellsContext, useFailedCellCount } from "@/components/failed-cells";
-import { buttonClass, PageHeader } from "@/components/page-header";
+import { buttonClass } from "@/components/page-header";
 import { SaveStatus } from "@/components/save-status";
-import { useAdjustSiteCount } from "@/components/site-picker";
+import { SiteBanner, SiteSheet, useAdjustSiteCount } from "@/components/site-picker";
 import { Toast, useToast } from "@/components/toast";
 import { useRecordSaver } from "@/components/use-record-saver";
 import { useRefreshIfChanged } from "@/components/use-refresh-if-changed";
@@ -62,7 +62,7 @@ export const fmt = (n: number | null) =>
 export function GrainSheet({
   periodId,
   site,
-  context,
+  notice,
   periodLabel,
   settings,
   initialRecords,
@@ -72,7 +72,8 @@ export function GrainSheet({
   periodId: number;
   site: SheetSite;
   /** 標題下面的「115 年第 2 期・收購點：朴子」 */
-  context?: string;
+  /** 表格上方的提示（例如帶入上一期名單） */
+  notice?: ReactNode;
   /** 列印標題用，例如「115 年第 2 期」 */
   periodLabel: string;
   /** 這一期的計算參數（每分利、每公斤運費、每公頃計畫／輔導收購量） */
@@ -284,21 +285,20 @@ export function GrainSheet({
   const totals = [
     { label: "筆數", value: fmt(rows.length) },
     { label: "公斤", value: fmt(sum((r) => r.record.kg)) },
-    { label: "利", value: fmt(sum((r) => r.calc.interest)), muted: true },
-    { label: "運費", value: fmt(sum((r) => r.calc.freight)), muted: true },
+    { label: "利", value: fmt(sum((r) => r.calc.interest)) },
+    { label: "運費", value: fmt(sum((r) => r.calc.freight)) },
     { label: "入簿", value: fmt(sum((r) => r.record.deposit)) },
     // 入簿還沒填的（農會還沒撥款）收 先不算
-    { label: "收", value: fmt(sum((r) => (r.record.deposit === null ? 0 : r.calc.collect))), brand: true },
+    { label: "收", value: fmt(sum((r) => (r.record.deposit === null ? 0 : r.calc.collect))), strong: true },
   ];
 
   return (
     <>
       {/* 畫面上的東西列印時都藏起來，只印下面的 GrainPrint */}
       <div className="print:hidden">
-      <PageHeader
-        eyebrow="公糧"
+      <SiteBanner
         title={site.name}
-        context={context}
+        stats={totals}
         info={
           site.roundingMode === "none"
             ? "這個收購點的利、運費不捨去（保留小數）"
@@ -306,7 +306,7 @@ export function GrainSheet({
         }
         actions={
           <>
-            <label className="flex min-h-11 min-w-0 items-center gap-2 rounded-lg border border-field bg-white px-3 text-muted focus-within:border-brand-600 focus-within:ring-2 focus-within:ring-brand-600/30 sm:min-w-64">
+            <label className="flex min-h-11 min-w-0 items-center gap-2 rounded-full bg-white px-4 text-muted focus-within:ring-[3px] focus-within:ring-gold max-md:w-full lg:w-56">
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -345,7 +345,7 @@ export function GrainSheet({
               type="button"
               onClick={add}
               disabled={adding}
-              className={`${buttonClass.primary} max-md:hidden`}
+              className={`${buttonClass.gold} max-md:hidden`}
             >
               <BusyLabel busy={adding} busyText="新增中…">＋ 新增一筆</BusyLabel>
             </button>
@@ -353,25 +353,8 @@ export function GrainSheet({
         }
       />
 
-      <section
-        aria-label="合計"
-        className="mb-3 grid grid-cols-2 gap-px md:grid-cols-3 overflow-hidden rounded-xl border border-line bg-line-soft xl:grid-cols-6"
-      >
-        {totals.map((t) => (
-          <div
-            key={t.label}
-            className="bg-white px-3 py-2 md:px-4"
-          >
-            <div className="text-[13px] text-muted">{t.label}</div>
-            <div
-              className={`tabular text-[17px] font-semibold md:text-xl ${t.brand ? "text-brand-700" : t.muted ? "text-ink-2" : "text-ink"}`}
-            >
-              {t.value}
-            </div>
-          </div>
-        ))}
-      </section>
-
+      <SiteSheet>
+      {notice}
       <datalist id="farmer-names">
         {[...byName.keys()].map((name) => (
           <option key={name} value={name} />
@@ -441,6 +424,7 @@ export function GrainSheet({
           />
         </div>
       </FailedCellsContext.Provider>
+      </SiteSheet>
       </div>
 
       {/* 列印一律印整個收購點（不管有沒有在搜尋） */}

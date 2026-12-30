@@ -10,6 +10,7 @@ import { ExportButton } from "./export-button";
 import { RetentionSection } from "./retention-section";
 import { farmerRows } from "@/lib/data/retention";
 import { retention } from "@/lib/calc/retention";
+import { weeklyTotals } from "@/lib/calc/weeks";
 import { previousPeriod } from "@/lib/grain/roster";
 import { PrintButton, SiteTable, TrendChart, type SiteRow, type TrendPoint } from "./reports-client";
 
@@ -17,13 +18,6 @@ export const metadata: Metadata = { title: "報表" };
 
 const fmt = (n: number, digits = 0) => n.toLocaleString("zh-TW", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 const perKg = (deposit: number, kg: number) => (kg ? deposit / kg : 0);
-
-/** 週報表的進倉日期 → 那一週的星期一（M/D） */
-function weekOf(date: string): { key: string; label: string } {
-  const d = new Date(`${date}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
-  return { key: d.toISOString().slice(0, 10), label: `${d.getUTCMonth() + 1}/${d.getUTCDate()}` };
-}
 
 function median(values: number[]) {
   if (!values.length) return 0;
@@ -61,13 +55,7 @@ export default async function ReportsPage() {
   });
 
   // 每週進倉公斤（依週報表濕穀進儲日期）
-  const weeks = new Map<string, { label: string; kg: number }>();
-  for (const w of summary.weekly) {
-    if (!w.intakeDate || !w.kg) continue;
-    const { key, label } = weekOf(w.intakeDate);
-    weeks.set(key, { label, kg: (weeks.get(key)?.kg ?? 0) + w.kg });
-  }
-  const weekList = [...weeks.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, v]) => v);
+  const weekList = weeklyTotals(summary.weekly);
   const weekMax = Math.max(1, ...weekList.map((w) => w.kg));
 
   // 農民集中度
@@ -104,7 +92,7 @@ export default async function ReportsPage() {
     { label: "平均入簿／公斤", unit: "NT$", value: fmt(avgPerKg, 2), sub: "" },
   ];
 
-  const card = "rounded-xl border border-line bg-white p-4";
+  const card = "rounded-xl bg-white p-5";
 
   return (
     <div className="flex max-w-[1280px] flex-col gap-4">
@@ -119,7 +107,7 @@ export default async function ReportsPage() {
         }
       />
 
-      <section aria-label="本期金額" className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line-soft lg:grid-cols-3">
+      <section aria-label="本期金額" className="grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-line-soft lg:grid-cols-3">
         {kpis.map((k) => (
           <div key={k.label} className="flex min-w-0 flex-col gap-0.5 bg-white px-4 py-3">
             <span className="text-[14px] text-muted">{k.label}</span>
@@ -171,7 +159,7 @@ export default async function ReportsPage() {
         <h2 id="farmer-h" className="mb-3 text-[16px] font-bold">
           農民
         </h2>
-        <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl border border-line bg-line-soft sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-px overflow-hidden rounded-xl bg-line-soft sm:grid-cols-3">
           <div className="bg-white px-4 py-3">
             <div className="text-[13px] text-muted">本期農民人數</div>
             <div className="tabular text-2xl font-bold">{fmt(fk.length)}</div>
@@ -229,7 +217,7 @@ function Bars({
           <div key={it.label} className="flex w-12 flex-col items-center justify-end gap-1 self-stretch">
             <span className="tabular text-[13px] text-ink-2">{it.text}</span>
             <div
-              className={`w-9 rounded-t-[2px] ${highlight?.(it.value) ? "bg-brand-600" : "bg-brand-200"}`}
+              className={`w-9 rounded-t-md ${highlight?.(it.value) ? "bg-brand-600" : "bg-brand-200"}`}
               style={{ height: `${Math.max(2, Math.round((it.value / max) * 160))}px` }}
             />
           </div>

@@ -4,12 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { SITE_COOKIE } from "@/lib/data/pick-site";
-import { CollapseButton } from "./app-shell";
 import { startNavBusy } from "./busy";
-import { usePersistedToggle } from "./use-persisted-toggle";
+import { InfoTip } from "./info-tip";
 
-// 收購點選單（公糧、週報表、收款單共用），像 Excel 底下的工作表分頁。
-// 電腦版：左邊一欄、可以搜尋；平板：會換行的分頁；手機：一個下拉選單，不佔版面。
+// 公糧、週報表、收款單共用的上半部：深綠色塊裡選收購點、看數字、按按鈕，下面接白色的內容。
+// 電腦、平板：收購點一排按鈕（放不下會換行）；手機：一個下拉選單，不佔版面。
 
 export interface SiteLink {
   id: number;
@@ -26,6 +25,9 @@ export interface SiteLink {
 const SiteCountContext = createContext<(siteId: number, delta: number) => void>(() => {});
 export const useAdjustSiteCount = () => useContext(SiteCountContext);
 
+/** 選收購點的按鈕由 SitePicker 準備好，畫在各頁自己的 SiteBanner 裡 */
+const SiteNavContext = createContext<ReactNode>(null);
+
 export function SitePicker({
   basePath,
   sites,
@@ -40,7 +42,6 @@ export function SitePicker({
   children: ReactNode;
 }) {
   const router = useRouter();
-  const [query, setQuery] = useState("");
   // 自己加減的筆數；伺服器送來新的筆數（換頁、換收購點）時歸零
   const [delta, setDelta] = useState<Record<number, number>>({});
   const baseCounts = sites.map((s) => `${s.id}:${s.count}`).join();
@@ -52,11 +53,6 @@ export function SitePicker({
     [],
   );
   const countOf = (s: SiteLink) => Math.max(0, s.count + (delta[s.id] ?? 0));
-  // 收合後只剩一條窄邊，表格可以用更寬的空間；記在這台電腦上
-  const [collapsed, toggleCollapsed] = usePersistedToggle("cfis.sites-collapsed", false);
-  const active = sites.find((s) => s.id === activeId);
-  const q = query.trim();
-  const shown = q ? sites.filter((s) => s.label.includes(q)) : sites;
   const href = (id: number) => `${basePath}?site=${id}`;
 
   // 記住正在看的收購點：換到週報表、收款單時，沒指定就開同一個，不會跳回第一個
@@ -65,91 +61,24 @@ export function SitePicker({
     document.cookie = `${SITE_COOKIE}=${activeId}; path=/; max-age=31536000; samesite=lax${secure}`;
   }, [activeId]);
 
-  return (
-    <div className="lg:-mb-8 lg:-ml-7 lg:-mr-7 lg:-mt-6 lg:flex lg:min-h-dvh">
-      {collapsed && (
-        <div className="no-print hidden w-12 shrink-0 flex-col items-center gap-3 border-r border-line bg-panel py-4 lg:flex">
-          <CollapseButton collapsed onClick={toggleCollapsed} label="收購點選單" />
-          <button
-            type="button"
-            onClick={toggleCollapsed}
-            title="展開收購點選單"
-            className="py-2 text-[15px] text-ink-2 [writing-mode:vertical-rl] hover:text-brand-700"
-          >
-            收購點：<b className="text-brand-700">{active?.label}</b>
-          </button>
-        </div>
-      )}
-      <nav
+  const nav = (
+    <>
+      <select
         aria-label="收購點"
-        className={`no-print hidden w-[204px] shrink-0 flex-col gap-2 border-r border-line-soft bg-white px-2.5 py-4 ${collapsed ? "" : "lg:flex"}`}
+        value={activeId}
+        onChange={(e) => {
+          startNavBusy();
+          router.push(href(Number(e.target.value)));
+        }}
+        className="mb-4 min-h-12 w-full rounded-lg border-r-[14px] border-transparent bg-chrome-soft px-4 text-[17px] font-bold text-white md:hidden"
       >
-        <div className="flex items-center gap-1">
-          <span className="flex-1 px-1 text-[14px] font-bold text-ink-2">收購點</span>
-          <CollapseButton collapsed={false} onClick={toggleCollapsed} label="收購點選單" />
-        </div>
-        <label className="flex flex-col gap-1">
-          <input
-            aria-label="找收購點"
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="找收購點"
-            className="min-h-11 rounded-lg border border-field bg-white px-2.5 text-[15px] text-ink placeholder:text-ghost focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/30"
-          />
-        </label>
-        <ul className="flex flex-col gap-0.5">
-          {shown.map((s) => {
-            const active = s.id === activeId;
-            return (
-              <li key={s.id}>
-                <Link
-                  href={href(s.id)}
-                  aria-current={active ? "page" : undefined}
-                  className={`flex min-h-11 items-center gap-2 rounded-lg px-3 text-[16px] ${
-                    active ? "bg-brand-100 font-bold text-brand-700" : "text-ink-2 hover:bg-head"
-                  }`}
-                >
-                  <span className="min-w-0 flex-1 truncate">{s.label}</span>
-                  {s.warn && <span className="size-2 shrink-0 rounded-full bg-warn-500" title="有待處理" />}
-                  <span className={`tabular text-[14px] ${active ? "text-brand-700" : "text-muted"}`}>{countOf(s)}</span>
-                </Link>
-              </li>
-            );
-          })}
-          {!shown.length && <li className="px-2.5 py-2.5 text-[14px] text-muted">沒有符合的收購點</li>}
-        </ul>
-        {canManage && (
-          <div className="mt-1 flex flex-col text-[15px]">
-            <Link href="/settings/sites?new=1" className="flex min-h-11 items-center rounded-lg px-2.5 font-bold text-brand-600 hover:bg-white">
-              ＋ 新增收購點
-            </Link>
-            <Link href="/settings/sites" className="flex min-h-11 items-center rounded-lg px-2.5 text-ink-2 hover:bg-white">
-              管理收購點…
-            </Link>
-          </div>
-        )}
-      </nav>
-
-      <label className="no-print mb-4 flex items-center gap-3 text-[15px] text-ink-2 md:hidden">
-        <span className="shrink-0 font-bold">收購點</span>
-        <select
-          value={activeId}
-          onChange={(e) => {
-            startNavBusy();
-            router.push(href(Number(e.target.value)));
-          }}
-          className="min-h-12 min-w-0 flex-1 rounded-lg border border-field bg-white px-3 text-[17px] font-bold text-ink focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/30"
-        >
-          {sites.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.label}（{countOf(s)} 筆）{s.warn ? "・有待補" : ""}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      <nav aria-label="收購點" className="no-print mb-4 hidden md:block lg:hidden">
+        {sites.map((s) => (
+          <option key={s.id} value={s.id} className="bg-white text-ink">
+            {s.label}（{countOf(s)} 筆）{s.warn ? "・有待補" : ""}
+          </option>
+        ))}
+      </select>
+      <nav aria-label="收購點" className="mb-4 hidden md:block">
         <ul className="flex flex-wrap gap-1.5">
           {sites.map((s) => {
             const active = s.id === activeId;
@@ -158,23 +87,85 @@ export function SitePicker({
                 <Link
                   href={href(s.id)}
                   aria-current={active ? "page" : undefined}
-                  className={`flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-[15px] ${
-                    active ? "border-brand-600 bg-brand-600 font-bold text-white" : "border-field bg-white text-ink-2"
+                  className={`flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[16px] lg:min-h-10 ${
+                    active ? "bg-gold font-bold text-gold-ink" : "bg-chrome-soft text-chrome-ink hover:bg-chrome-hover"
                   }`}
                 >
                   {s.label}
-                  {s.warn && !active && <span className="size-2 rounded-full bg-warn-500" title="有待處理" />}
-                  {countOf(s) > 0 && <span className={`tabular text-[13px] ${active ? "text-white" : "text-muted"}`}>{countOf(s)}</span>}
+                  {s.warn && (
+                    <span className={`size-2 rounded-full ${active ? "bg-warn-500" : "bg-gold"}`} title="有待處理">
+                      <span className="sr-only">有待處理</span>
+                    </span>
+                  )}
+                  {countOf(s) > 0 && <span className={`tabular text-[14px] ${active ? "" : "text-chrome-muted"}`}>{countOf(s)}</span>}
                 </Link>
               </li>
             );
           })}
+          {canManage && (
+            <li>
+              <Link
+                href="/settings/sites"
+                className="flex min-h-11 items-center rounded-full px-3 text-[15px] text-chrome-muted underline-offset-4 hover:text-white hover:underline lg:min-h-10"
+              >
+                管理收購點
+              </Link>
+            </li>
+          )}
         </ul>
       </nav>
+    </>
+  );
 
-      <div className="min-w-0 flex-1 lg:px-7 lg:pb-8 lg:pt-6 print:p-0">
-        <SiteCountContext.Provider value={adjust}>{children}</SiteCountContext.Provider>
+  return (
+    <SiteNavContext.Provider value={nav}>
+      <SiteCountContext.Provider value={adjust}>{children}</SiteCountContext.Provider>
+    </SiteNavContext.Provider>
+  );
+}
+
+/** 深綠色塊：收購點、名稱、合計數字、按鈕。下面的內容放進 SiteSheet，會往上疊一點 */
+export function SiteBanner({
+  title,
+  info,
+  stats,
+  actions,
+}: {
+  title: string;
+  info?: ReactNode;
+  stats?: { label: string; value: string; strong?: boolean }[];
+  actions?: ReactNode;
+}) {
+  return (
+    <section className="on-dark rounded-2xl bg-chrome px-4 pb-16 pt-4 text-white md:px-6 md:pb-[68px] md:pt-5 print:hidden">
+      {useContext(SiteNavContext)}
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+        {/* 手機上面的下拉選單已經寫著收購點，有說明要顯示時才再寫一次 */}
+        <h1 className={`text-[28px] font-bold leading-tight md:text-[34px] ${info ? "" : "max-md:sr-only"}`}>
+          {title}
+          {info && (
+            <InfoTip className="!text-chrome-muted hover:!text-white">{info}</InfoTip>
+          )}
+        </h1>
+        {stats && (
+          <dl className="grid w-full grid-cols-3 gap-x-4 gap-y-2.5 md:flex md:w-auto md:flex-wrap md:gap-x-7">
+            {stats.map((s) => (
+              <div key={s.label}>
+                <dt className="text-[14px] text-chrome-muted">{s.label}</dt>
+                <dd className={`tabular whitespace-nowrap text-[18px] font-semibold leading-tight md:text-[22px] ${s.strong ? "text-gold" : ""}`}>{s.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {actions && <div className="flex flex-wrap items-center gap-2 max-md:w-full md:ml-auto">{actions}</div>}
       </div>
-    </div>
+    </section>
+  );
+}
+
+/** 疊在深綠色塊下緣的白色內容區 */
+export function SiteSheet({ children }: { children: ReactNode }) {
+  return (
+    <div className="relative -mt-12 rounded-xl bg-white p-3 shadow-[0_10px_30px_rgba(20,61,42,0.10)] md:mx-3 md:p-4 print:hidden">{children}</div>
   );
 }

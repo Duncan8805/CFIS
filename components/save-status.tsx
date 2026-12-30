@@ -31,7 +31,7 @@ export function SaveStatus({ saving, failed, hint }: { saving: boolean; failed: 
           ? "border-red-700 bg-red-50 text-red-800"
           : state === "saving" && slow
             ? "border-warn-line bg-warn-50 text-ink"
-            : "border-line bg-white text-ink-2"
+            : "border-transparent bg-white text-ink-2"
       }`}
     >
       <span className="inline-flex items-center gap-2 font-bold">

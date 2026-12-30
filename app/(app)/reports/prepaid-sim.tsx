@@ -114,14 +114,14 @@ export function PrepaidSimulator({
             setInterestText(String(rates.interestPerFen));
             setFreightText(String(rates.freightPerKg));
           }}
-          className="min-h-11 rounded-lg border border-field bg-white px-4 text-[15px] text-ink hover:border-brand-600 disabled:cursor-default disabled:text-muted disabled:hover:border-field"
+          className="min-h-11 rounded-full border border-field bg-white px-4 text-[15px] text-ink hover:border-brand-600 disabled:cursor-default disabled:text-muted disabled:hover:border-field"
         >
           回到現行（{fmt(rates.interestPerFen)}／{fmt(rates.freightPerKg, 2)}）
         </button>
       </div>
       {(interest === null || freight === null) && <p className="mt-1 text-[14px] text-red-700">請輸入 0 以上的數字；先用現行數值計算。</p>}
 
-      <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line-soft lg:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-line-soft lg:grid-cols-4">
         {kpis.map((k) => (
           <div key={k.label} className="flex min-w-0 flex-col gap-0.5 bg-white px-4 py-3">
             <span className="text-[14px] text-muted">{k.label}</span>

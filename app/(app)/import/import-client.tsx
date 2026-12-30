@@ -97,14 +97,14 @@ export function ImportClient({ context }: { context: ImportContext }) {
     <div className="flex flex-col gap-5">
       {parsing && <BusyOverlay label="讀取檔案中…" />}
       {status.state === "running" && <BusyOverlay label={`匯入中… 第 ${status.done + 1} 個，共 ${status.total} 個收購點`} />}
-      <section className="grid grid-cols-1 gap-3 rounded-xl border border-line bg-white p-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
+      <section className="grid grid-cols-1 gap-3 rounded-xl bg-white p-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
         <FilePicker label="公糧 Excel（必選）" file={grainFile} onChange={setGrainFile} />
         <FilePicker label="週報表 Excel（建議一起選）" file={weeklyFile} onChange={setWeeklyFile} />
         <button
           type="button"
           onClick={analyze}
           disabled={!grainFile || parsing}
-          className="min-h-11 rounded-lg bg-brand-600 px-5 text-[15px] font-bold text-white hover:bg-brand-700 disabled:opacity-40"
+          className="min-h-11 rounded-full bg-brand-600 px-5 text-[15px] font-bold text-white hover:bg-brand-700 disabled:opacity-40"
         >
           讀取並比對
         </button>
@@ -115,7 +115,7 @@ export function ImportClient({ context }: { context: ImportContext }) {
       {plan && (
         <>
           <Notes plan={plan} />
-          <section className="overflow-hidden rounded-xl border border-line bg-white">
+          <section className="overflow-hidden rounded-xl bg-white">
             <div className="flex flex-wrap items-center gap-3 border-b border-line bg-head px-4 py-2.5">
               <h2 className="text-[16px] font-bold">比對結果</h2>
             </div>
@@ -145,7 +145,7 @@ export function ImportClient({ context }: { context: ImportContext }) {
               type="button"
               onClick={runImport}
               disabled={!chosen.length || status.state === "running"}
-              className="ml-auto min-h-11 rounded-lg bg-brand-600 px-6 text-[15px] font-bold text-white hover:bg-brand-700 disabled:opacity-40"
+              className="ml-auto min-h-11 rounded-full bg-brand-600 px-6 text-[15px] font-bold text-white hover:bg-brand-700 disabled:opacity-40"
             >
               匯入
             </button>

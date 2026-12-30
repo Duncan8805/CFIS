@@ -76,7 +76,7 @@ function UserForm({ initial, isSelf }: { initial: UserRow; isSelf: boolean }) {
           可以登入
         </label>
         {isSelf && <span className="text-[15px] text-muted">（這是你自己的帳號）</span>}
-        <button type="button" onClick={() => setResetting((v) => !v)} className="min-h-11 rounded-lg px-2 text-[15px] font-bold text-brand-700 underline underline-offset-4 hover:bg-brand-50">
+        <button type="button" onClick={() => setResetting((v) => !v)} className="min-h-11 rounded-full px-2 text-[15px] font-bold text-brand-700 underline underline-offset-4 hover:bg-brand-50">
           {resetting ? "取消重設密碼" : "重設密碼"}
         </button>
         <div className="ml-auto">
@@ -136,7 +136,7 @@ function NewUserForm() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mt-3 min-h-11 rounded-lg border border-dashed border-brand-600 bg-white px-4 text-[15px] font-bold text-brand-700"
+        className="mt-3 min-h-11 rounded-full border border-dashed border-brand-600 bg-white px-4 text-[15px] font-bold text-brand-700"
       >
         ＋ 新增使用者
       </button>
@@ -165,7 +165,7 @@ function NewUserForm() {
         </Field>
       </div>
       <div className="mt-3 flex items-center gap-3">
-        <button type="button" onClick={() => setOpen(false)} className="min-h-11 rounded-lg border border-field bg-white px-4 text-[15px] text-ink">
+        <button type="button" onClick={() => setOpen(false)} className="min-h-11 rounded-full border border-field bg-white px-4 text-[15px] text-ink">
           取消
         </button>
         <SaveButton status={status} dirty={!!form.username && !!form.password} onClick={save} label="新增" />

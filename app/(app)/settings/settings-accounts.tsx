@@ -27,7 +27,7 @@ export function SettingsAccounts({ accounts }: { accounts: AccountRow[] }) {
         <button
           type="button"
           onClick={() => setAdding(true)}
-          className="mt-3 min-h-11 rounded-lg border border-dashed border-brand-600 bg-white px-4 text-[15px] font-bold text-brand-700"
+          className="mt-3 min-h-11 rounded-full border border-dashed border-brand-600 bg-white px-4 text-[15px] font-bold text-brand-700"
         >
           ＋ 新增帳號
         </button>
@@ -84,7 +84,7 @@ function AccountForm({ initial, onDone }: { initial: Omit<AccountRow, "id"> & { 
         </label>
         <div className="ml-auto flex items-center gap-3">
           {onDone && (
-            <button type="button" onClick={onDone} className="min-h-11 rounded-lg border border-field bg-white px-4 text-[15px] text-ink">
+            <button type="button" onClick={onDone} className="min-h-11 rounded-full border border-field bg-white px-4 text-[15px] text-ink">
               取消
             </button>
           )}

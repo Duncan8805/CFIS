@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { buttonClass } from "@/components/page-header";
+import { SiteBanner, SiteSheet } from "@/components/site-picker";
 import { money, ReceiptSlip, type ReceiptAccount, type ReceiptData } from "./receipt-slip";
 
 const PER_PAGE = 6;
@@ -54,9 +55,21 @@ export function ReceiptsClient({
 
   return (
     <>
-      <section className="mb-4 flex flex-col overflow-hidden rounded-xl border border-line bg-white text-[15px] print:hidden">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-line bg-head px-3.5 py-1.5">
-          <span className="font-bold">{siteName}</span>
+      <SiteBanner
+        title={siteName}
+        stats={[
+          { label: "要印", value: `${selected.length} 張` },
+          { label: "A4", value: `${pages.length} 頁` },
+        ]}
+        actions={
+          <button type="button" onClick={() => window.print()} disabled={!selected.length} className={`${buttonClass.gold} px-8`}>
+            列印
+          </button>
+        }
+      />
+      <SiteSheet>
+      <section className="flex flex-col text-[15px]">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 px-1">
           <label className="flex min-h-11 cursor-pointer items-center gap-2.5">
             <input
               type="checkbox"
@@ -81,33 +94,22 @@ export function ReceiptsClient({
             ))}
             {accounts.length === 0 && <span className="font-bold text-warn-700">還沒有設定農會帳號</span>}
           </span>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            disabled={!selected.length}
-            className={`${buttonClass.primary} ml-auto px-6`}
-          >
-            列印
-          </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 px-3.5 py-1.5 text-ink-2">
-          <span>
-            要印 <span className="tabular">{selected.length}</span> 張，共 <span className="tabular">{pages.length}</span> 頁 A4
-            {candidates.length < receipts.length && `（略過 ${receipts.length - candidates.length} 筆金額為 0）`}
-          </span>
+        <div className="flex flex-wrap items-center gap-3 px-1 text-ink-2">
+          {candidates.length < receipts.length && <span>略過 {receipts.length - candidates.length} 筆金額為 0</span>}
           <button
             type="button"
             onClick={() => setListOpen((v) => !v)}
             aria-expanded={listOpen}
-            className="min-h-11 rounded-lg px-2 font-bold text-brand-700 underline underline-offset-4 hover:bg-brand-50"
+            className="min-h-11 rounded-full px-1 font-bold text-brand-700 underline underline-offset-4 hover:bg-brand-50"
           >
             {listOpen ? "收起名單" : "選擇要印的農民"}
           </button>
         </div>
 
         {listOpen && (
-          <div className="border-t border-line-soft px-3.5 py-3">
+          <div className="border-t border-line-soft px-1 pt-3">
             <div className="mb-2 flex gap-2">
               <button type="button" onClick={() => setExcluded(new Set())} className={buttonClass.secondary}>
                 全選
@@ -139,14 +141,15 @@ export function ReceiptsClient({
           </div>
         )}
       </section>
+      </SiteSheet>
 
       {selected.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-field bg-white p-6 text-center text-[15px] text-muted print:hidden">
+        <p className="mt-5 rounded-lg border border-dashed border-field bg-white p-6 text-center text-[15px] text-muted print:hidden">
           {receipts.length === 0 ? "這個收購點還沒有公糧資料。" : "沒有要印的收款單。"}
         </p>
       ) : (
         // 螢幕上縮小預覽；列印時是實際大小
-        <div className="-mx-4 overflow-x-auto px-4 print:m-0 print:overflow-visible print:p-0">
+        <div className="-mx-4 mt-5 overflow-x-auto px-4 print:m-0 print:overflow-visible print:p-0">
           <div ref={pagesRef} className="receipts origin-top-left max-lg:[zoom:0.85] max-md:[zoom:0.45] print:[zoom:1]">
             {pages.map((page, p) => (
               <div key={p} className="page">

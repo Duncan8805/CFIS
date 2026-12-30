@@ -252,14 +252,14 @@ export function ScanNotice({
       ref={dialogRef}
       onClose={onClose}
       aria-labelledby="scan-h"
-      className="m-auto w-[min(1100px,calc(100vw-16px))] max-w-none rounded-xl border border-line bg-white p-0 text-ink backdrop:bg-black/50"
+      className="m-auto w-[min(1100px,calc(100vw-16px))] max-w-none rounded-xl bg-white p-0 text-ink backdrop:bg-black/50"
     >
       <header className="flex items-center gap-3 border-b border-line bg-head px-4 py-2.5">
         <h2 id="scan-h" className="flex-1 text-[17px] font-bold">
           拍照辨識核定通知單・{siteName}
         </h2>
         {added.length > 0 && <span className="text-[14px] text-brand-700">已新增 {added.length} 筆</span>}
-        <button type="button" onClick={onClose} className="min-h-11 rounded-lg border border-field bg-white px-3 text-[15px] hover:border-brand-600">
+        <button type="button" onClick={onClose} className="min-h-11 rounded-full border border-field bg-white px-3 text-[15px] hover:border-brand-600">
           {added.length ? "完成" : "關閉"}
         </button>
       </header>

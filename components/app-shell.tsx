@@ -33,25 +33,7 @@ function LogoutButton({ className }: { className: string }) {
   );
 }
 
-/** 收合／展開按鈕（收購點選單用） */
-export function CollapseButton({ collapsed, onClick, label }: { collapsed: boolean; onClick: () => void; label: string }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-expanded={!collapsed}
-      aria-label={`${collapsed ? "展開" : "收合"}${label}`}
-      title={`${collapsed ? "展開" : "收合"}${label}`}
-      className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-head hover:text-ink"
-    >
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="size-5" aria-hidden="true">
-        <path d={collapsed ? "M13 6l6 6-6 6M5 6l6 6-6 6" : "M11 6l-6 6 6 6M19 6l-6 6 6 6"} />
-      </svg>
-    </button>
-  );
-}
-
-// 電腦／平板（md 以上）：上方深色選單列，功能像 Excel 的工作表分頁；
+// 電腦／平板（md 以上）：上方一排選單，期別在右上角；
 // 手機：上方標題列（期別可以直接點來切換）＋底部分頁列（其他功能收在「更多」）
 export function AppShell({
   children,
@@ -70,13 +52,12 @@ export function AppShell({
   const current = periods.options.find((p) => p.id === periods.currentId);
   const latest = periods.options.find((p) => p.id === periods.latestId);
   const isPast = periods.currentId !== periods.latestId;
-  const switcher = (variant: "chrome" | "mobile") => (
+  const switcher = (
     <PeriodSwitcher
       periods={periods.options}
       currentId={periods.currentId}
       latestId={periods.latestId}
       canCreate={user.role === "admin"}
-      variant={variant}
     />
   );
 
@@ -91,13 +72,12 @@ export function AppShell({
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <header className="no-print hidden flex-wrap items-stretch gap-x-6 bg-chrome px-5 text-chrome-ink md:flex">
-        <div className="flex items-center gap-3 py-2.5">
-          <img src="/icons/icon-192.png" alt="" className="size-9 rounded-lg ring-1 ring-white/25" />
+      <header className="no-print hidden flex-wrap items-center gap-x-4 gap-y-2 px-7 pb-2 pt-3 md:flex">
+        <div className="flex items-center gap-3">
+          <img src="/icons/icon-192.png" alt="" className="size-11 rounded-lg" />
           <span className="whitespace-nowrap text-[18px] font-bold">長富整合平台</span>
-          {switcher("chrome")}
         </div>
-        <nav aria-label="主選單" className="flex min-w-0 flex-[1_1_420px] flex-wrap items-stretch gap-1">
+        <nav aria-label="主選單" className="flex rounded-full bg-white p-1 max-xl:order-last max-xl:w-full xl:mx-auto">
           {navItems.map((item) => {
             const active = isActive(pathname, item.href);
             return (
@@ -105,8 +85,8 @@ export function AppShell({
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-12 items-center border-y-[3px] border-transparent px-3.5 text-[17px] ${
-                  active ? "border-b-gold font-bold text-white" : "text-chrome-muted hover:text-white"
+                className={`flex min-h-11 items-center justify-center whitespace-nowrap rounded-full px-4 text-[17px] max-xl:flex-1 max-lg:px-1 ${
+                  active ? "bg-chrome font-bold text-white" : "text-ink-2 hover:bg-brand-50 hover:text-brand-700"
                 }`}
               >
                 {item.label}
@@ -114,17 +94,19 @@ export function AppShell({
             );
           })}
         </nav>
-        <div className="ml-auto flex items-center gap-2 py-2.5">
-          <span className="max-w-40 truncate text-[15px] text-chrome-muted" title={user.role === "admin" ? "管理員" : "一般使用者"}>
+        <div className="flex items-center gap-2 max-xl:ml-auto">
+          {switcher}
+          <span className="ml-2 max-w-32 truncate text-[15px] text-muted" title={user.role === "admin" ? "管理員" : "一般使用者"}>
             {user.displayName}
           </span>
-          <LogoutButton className="min-h-11 rounded-lg px-3 text-[15px] text-chrome-ink underline-offset-4 hover:bg-white/10 hover:underline" />
+          <LogoutButton className="min-h-11 rounded-full px-3 text-[15px] text-ink-2 underline-offset-4 hover:bg-white hover:underline" />
         </div>
       </header>
 
-      <header className="no-print sticky top-0 z-20 flex items-center gap-2 bg-chrome px-4 py-2 text-chrome-ink md:hidden">
-        <div className="min-w-0 flex-1 truncate text-[16px] font-bold">長富整合平台</div>
-        {switcher("mobile")}
+      <header className="no-print sticky top-0 z-20 flex items-center gap-2 bg-paper px-4 py-2 md:hidden">
+        <img src="/icons/icon-192.png" alt="" className="size-9 rounded-lg" />
+        <div className="min-w-0 flex-1 truncate text-[17px] font-bold">長富</div>
+        {switcher}
       </header>
 
       {current && latest && (isPast || current.closed) && <PastPeriodBanner current={current} latest={latest} />}
@@ -133,7 +115,7 @@ export function AppShell({
       <Suspense>
         <NavBusy />
       </Suspense>
-      <main className="min-w-0 flex-1 px-4 pb-24 pt-4 md:px-7 md:pb-8 md:pt-6 print:p-0">{children}</main>
+      <main className="min-w-0 flex-1 px-4 pb-24 pt-4 md:px-7 md:pb-8 md:pt-3 print:p-0">{children}</main>
 
       <nav
         aria-label="主選單"

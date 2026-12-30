@@ -56,7 +56,7 @@ export function SettingsPeriods({ periods }: { periods: PeriodRow[] }) {
               type="button"
               disabled={pending}
               onClick={() => toggle(p)}
-              className="min-h-11 min-w-24 rounded-lg border border-field bg-white px-4 text-[15px] text-ink hover:border-brand-600 disabled:opacity-50"
+              className="min-h-11 min-w-24 rounded-full border border-field bg-white px-4 text-[15px] text-ink hover:border-brand-600 disabled:opacity-50"
             >
               <BusyLabel busy={busyId === p.id} busyText="處理中…">{p.closed ? "解鎖" : "結案"}</BusyLabel>
             </button>

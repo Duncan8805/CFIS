@@ -6,8 +6,8 @@ export default function Loading() {
   return (
     <>
       <div aria-hidden="true" className="flex max-w-[1280px] animate-pulse flex-col gap-3">
-        <div className="h-11 rounded-lg bg-head" />
-        <div className="h-64 rounded-xl border border-line bg-white" />
+        <div className="h-52 rounded-2xl bg-line" />
+        <div className="h-64 rounded-xl bg-white" />
       </div>
       <BusyOverlay label="讀取資料中…" block={false} />
     </>

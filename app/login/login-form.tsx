@@ -43,7 +43,7 @@ export function LoginForm({ next }: { next: string }) {
       <button
         type="submit"
         disabled={pending}
-        className="min-h-12 rounded-lg bg-brand-600 px-4 text-[17px] font-bold text-white hover:bg-brand-700 disabled:opacity-50"
+        className="min-h-12 rounded-full bg-brand-600 px-4 text-[17px] font-bold text-white hover:bg-brand-700 disabled:opacity-50"
       >
         <BusyLabel busy={pending} busyText="登入中…">登入</BusyLabel>
       </button>

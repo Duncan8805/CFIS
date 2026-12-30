@@ -70,7 +70,7 @@ export function SitesManager({
         }
       />
       <div className="flex flex-col gap-5 xl:flex-row xl:items-start">
-        <section aria-label="收購點清單" className="min-w-0 flex-1 overflow-hidden rounded-xl border border-line bg-white">
+        <section aria-label="收購點清單" className="min-w-0 flex-1 overflow-hidden rounded-xl bg-white">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] border-collapse whitespace-nowrap text-[15px] [&_td]:border-b [&_td]:border-line-soft">
               <thead>
@@ -178,10 +178,10 @@ function SiteEditor({
   const radio = "flex min-h-11 cursor-pointer items-center gap-2.5 text-[15px] text-ink";
 
   return (
-    <aside aria-label="編輯收購點" className="flex w-full shrink-0 flex-col gap-4 rounded-xl border border-line bg-white p-4 xl:w-[380px]">
+    <aside aria-label="編輯收購點" className="flex w-full shrink-0 flex-col gap-4 rounded-xl bg-white p-4 xl:w-[380px]">
       <div className="-mx-4 -mt-4 flex items-center gap-2 border-b border-line bg-head px-4 py-1.5">
         <h2 className="flex-1 text-[16px] font-bold">{initial.id ? `編輯：${initial.name}` : "新增收購點"}</h2>
-        <button type="button" onClick={onClose} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-field bg-white px-3 text-[15px] text-ink hover:border-brand-600">
+        <button type="button" onClick={onClose} className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-field bg-white px-3 text-[15px] text-ink hover:border-brand-600">
           關閉
         </button>
       </div>
@@ -271,11 +271,11 @@ function SiteEditor({
           type="button"
           disabled={busy || (!!initial.id && !dirty)}
           onClick={() => save({ ...form, weeklySheetName: form.weeklySheetName.trim() || form.name })}
-          className="min-h-11 flex-1 rounded-lg bg-brand-600 text-[15px] font-bold text-white hover:bg-brand-700 disabled:opacity-40"
+          className="min-h-11 flex-1 rounded-full bg-brand-600 text-[15px] font-bold text-white hover:bg-brand-700 disabled:opacity-40"
         >
           <BusyLabel busy={busy} busyText="儲存中…">{initial.id ? "儲存" : "新增"}</BusyLabel>
         </button>
-        <button type="button" onClick={onClose} className="min-h-11 rounded-lg border border-field bg-white px-4 text-[15px]">
+        <button type="button" onClick={onClose} className="min-h-11 rounded-full border border-field bg-white px-4 text-[15px]">
           取消
         </button>
       </div>
@@ -288,7 +288,7 @@ function SiteEditor({
               type="button"
               disabled={busy}
               onClick={() => save({ ...initial, active: !initial.active })}
-              className="min-h-11 rounded-lg border border-field bg-white px-4 text-[15px] hover:border-brand-600"
+              className="min-h-11 rounded-full border border-field bg-white px-4 text-[15px] hover:border-brand-600"
             >
               {initial.active ? "停用這個收購點" : "重新啟用"}
             </button>
@@ -296,7 +296,7 @@ function SiteEditor({
               type="button"
               disabled={busy || counts.total > 0}
               onClick={remove}
-              className="min-h-11 rounded-lg border border-red-300 bg-white px-4 text-[15px] text-red-700 disabled:border-line disabled:text-muted"
+              className="min-h-11 rounded-full border border-red-300 bg-white px-4 text-[15px] text-red-700 disabled:border-line disabled:text-muted"
             >
               刪除
             </button>

@@ -49,7 +49,7 @@ export function TrendChart({ points }: { points: TrendPoint[] }) {
               type="button"
               aria-pressed={metric === x.key}
               onClick={() => setMetric(x.key)}
-              className={`min-h-10 rounded-lg border px-3.5 text-[15px] ${
+              className={`min-h-10 rounded-full border px-3.5 text-[15px] ${
                 metric === x.key ? "border-brand-600 bg-brand-600 font-bold text-white" : "border-field bg-white text-ink-2"
               }`}
             >

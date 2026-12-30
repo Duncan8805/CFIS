@@ -41,7 +41,7 @@ export function GrainCards({
 
   return (
     <>
-      <ul className="flex flex-col overflow-hidden rounded-xl border border-line bg-white">
+      <ul className="flex flex-col overflow-hidden rounded-xl bg-white">
         {rows.map((row, i) => (
           <li key={row.record.id} className="border-b border-line-soft last:border-b-0">
             <button
@@ -197,9 +197,9 @@ function EditSheet({
           e.preventDefault();
           submit();
         }}
-        className="pb-safe flex max-h-[92dvh] flex-col gap-3.5 overflow-y-auto rounded-t-[4px] border-t border-line bg-white px-4 pb-5 pt-2.5"
+        className="pb-safe flex max-h-[92dvh] flex-col gap-3.5 overflow-y-auto rounded-t-2xl border-t border-line bg-white px-4 pb-5 pt-2.5"
       >
-        <div className="h-[5px] w-10 self-center rounded-lg bg-field" />
+        <div className="h-[5px] w-10 self-center rounded-full bg-field" />
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">
             <div className="text-[14px] text-muted">{row.record.name ? "編輯" : "新增一筆"}</div>
@@ -262,13 +262,13 @@ function EditSheet({
           </p>
         )}
         <div className="flex gap-2.5">
-          <button type="button" onClick={onDelete} className="h-[52px] rounded-lg border border-red-300 bg-white px-4 text-[17px] font-medium text-red-700">
+          <button type="button" onClick={onDelete} className="h-[52px] rounded-full border border-red-300 bg-white px-4 text-[17px] font-medium text-red-700">
             刪除
           </button>
           <button
             type="submit"
             disabled={busy}
-            className="h-[52px] flex-1 rounded-lg bg-brand-600 text-[17px] font-bold text-white disabled:opacity-50"
+            className="h-[52px] flex-1 rounded-full bg-brand-600 text-[17px] font-bold text-white disabled:opacity-50"
           >
             <BusyLabel busy={busy} busyText="儲存中…">儲存</BusyLabel>
           </button>

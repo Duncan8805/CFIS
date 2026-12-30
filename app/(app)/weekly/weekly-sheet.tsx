@@ -13,6 +13,7 @@ import {
 import { FailedCellsContext, useFailedCellCount } from "@/components/failed-cells";
 import { buttonClass } from "@/components/page-header";
 import { SaveStatus } from "@/components/save-status";
+import { SiteBanner, SiteSheet } from "@/components/site-picker";
 import { Toast, useToast } from "@/components/toast";
 import { useRecordSaver } from "@/components/use-record-saver";
 import { useRefreshIfChanged } from "@/components/use-refresh-if-changed";
@@ -140,12 +141,16 @@ export function WeeklySheet({
   return (
     <>
       <div className="print:hidden">
-        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px] text-ink-2">
-          <span><span className="tabular">{rows.length}</span> 筆</span>
-          <span><span className="tabular">{fmt(totalKg)}</span> 公斤</span>
-          <span>濕穀 <span className="tabular">{fmt(totalWet)}</span></span>
-          {emptyMoisture.length > 0 && <span className="font-bold text-warn-700">{emptyMoisture.length} 筆還沒有水分</span>}
-          <div className="ml-auto flex flex-wrap gap-2">
+        <SiteBanner
+          title={site.weeklySheetName}
+          stats={[
+            { label: "筆數", value: fmt(rows.length) },
+            { label: "公斤", value: fmt(totalKg) },
+            { label: "濕穀", value: fmt(totalWet) },
+            ...(emptyMoisture.length ? [{ label: "還沒有水分", value: `${emptyMoisture.length} 筆`, strong: true }] : []),
+          ]}
+          actions={
+          <>
             <div className="relative">
               <button
                 type="button"
@@ -156,7 +161,7 @@ export function WeeklySheet({
                 隨機產生水分
               </button>
               {randomOpen && (
-                <div className="absolute right-0 z-20 mt-1 w-72 rounded-lg border border-field bg-white p-1 text-ink shadow-[0_4px_12px_rgba(30,38,51,0.18)]">
+                <div className="absolute left-0 z-20 mt-1.5 w-72 rounded-xl bg-white p-2 md:left-auto md:right-0 text-ink shadow-[0_4px_12px_rgba(30,38,51,0.18)]">
                   <button
                     type="button"
                     onClick={() => fillRandom(emptyMoisture)}
@@ -181,12 +186,15 @@ export function WeeklySheet({
               type="button"
               onClick={() => window.print()}
               disabled={!rows.length}
-              className={buttonClass.primary}
+              className={buttonClass.gold}
             >
               列印
             </button>
-          </div>
-        </div>
+          </>
+          }
+        />
+
+        <SiteSheet>
 
         {rows.length === 0 ? (
           <p className="rounded-lg border border-dashed border-field bg-white p-6 text-center text-[15px] text-muted">
@@ -212,6 +220,7 @@ export function WeeklySheet({
             </div>
           </FailedCellsContext.Provider>
         )}
+        </SiteSheet>
       </div>
 
       <WeeklyPrint rows={wrows} period={period} vendor={vendor} />
