@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { BusyLabel } from "@/components/busy";
 import { useRouter } from "next/navigation";
 import { setPeriodClosed } from "@/app/actions/periods";
 import { Section } from "./ui";
@@ -24,7 +25,7 @@ export function SettingsPeriods({ periods }: { periods: PeriodRow[] }) {
     setBusyId(p.id);
     setError(null);
     startTransition(async () => {
-      const r = await setPeriodClosed(p.id, !p.closed);
+      const r = await setPeriodClosed(p.id, !p.closed).catch(() => ({ ok: false as const, error: "沒有完成：網路可能斷了，請再試一次" }));
       if (!r.ok) setError(r.error);
       else router.refresh();
       setBusyId(null);
@@ -33,7 +34,7 @@ export function SettingsPeriods({ periods }: { periods: PeriodRow[] }) {
 
   return (
     <Section
-      id="periods"
+      id="periods-panel"
       title="期別結案"
       description="帳對完的期別可以結案。結案後公糧、週報表、匯入、計算參數都不能改，只能看和列印；要改時再解鎖。"
     >
@@ -47,7 +48,7 @@ export function SettingsPeriods({ periods }: { periods: PeriodRow[] }) {
               </span>
             </div>
             <span
-              className={`rounded-[4px] px-2 py-0.5 text-[14px] ${p.closed ? "bg-warn-100 text-warn-800" : "bg-head text-ink-2"}`}
+              className={`rounded-lg px-2 py-0.5 text-[14px] ${p.closed ? "bg-warn-100 text-warn-800" : "bg-head text-ink-2"}`}
             >
               {p.closed ? "已結案" : "可修改"}
             </span>
@@ -55,9 +56,9 @@ export function SettingsPeriods({ periods }: { periods: PeriodRow[] }) {
               type="button"
               disabled={pending}
               onClick={() => toggle(p)}
-              className="min-h-11 min-w-24 rounded-[4px] border border-field bg-white px-4 text-[15px] text-ink hover:border-brand-600 disabled:opacity-50"
+              className="min-h-11 min-w-24 rounded-lg border border-field bg-white px-4 text-[15px] text-ink hover:border-brand-600 disabled:opacity-50"
             >
-              {busyId === p.id ? "處理中…" : p.closed ? "解鎖" : "結案"}
+              <BusyLabel busy={busyId === p.id} busyText="處理中…">{p.closed ? "解鎖" : "結案"}</BusyLabel>
             </button>
           </li>
         ))}

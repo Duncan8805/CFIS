@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
+import { InfoTip } from "./info-tip";
 
 export function PageHeader({
   title,
   eyebrow,
   context,
   description,
+  info,
   actions,
 }: {
   title: string;
@@ -12,14 +14,20 @@ export function PageHeader({
   eyebrow?: string;
   /** 標題下面一直看得到的一行：正在看哪一期、哪個收購點（例：115 年第 2 期・收購點：朴子） */
   context?: string;
+  /** 標題下面的一行：只放資料（例：最後修改時間）或空白時該怎麼做，不放說明 */
   description?: ReactNode;
+  /** 說明文字：收在標題旁的驚嘆號圖示裡 */
+  info?: ReactNode;
   actions?: ReactNode;
 }) {
   return (
-    <header className="mb-4 flex flex-wrap items-end gap-3">
+    <header className="mb-5 flex flex-wrap items-end gap-3">
       <div className="min-w-56 flex-1">
         {eyebrow && <div className="text-[14px] text-muted">{eyebrow}</div>}
-        <h1 className="text-[22px] font-bold leading-tight md:text-[24px]">{title}</h1>
+        <h1 className="text-[24px] font-bold leading-tight md:text-[28px]">
+          {title}
+          {info && <InfoTip>{info}</InfoTip>}
+        </h1>
         {context && <p className="mt-1 text-[15px] font-medium text-ink-2">{context}</p>}
         {description && <p className="mt-1 text-[15px] text-muted">{description}</p>}
       </div>
@@ -31,7 +39,7 @@ export function PageHeader({
 /** 頁首的按鈕樣式 */
 export const buttonClass = {
   primary:
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-[4px] border border-brand-600 bg-brand-600 px-4 text-[15px] font-bold text-white hover:border-brand-700 hover:bg-brand-700 disabled:opacity-50",
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-brand-600 bg-brand-600 px-4 text-[15px] font-bold text-white hover:border-brand-700 hover:bg-brand-700 disabled:opacity-50",
   secondary:
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-[4px] border border-field bg-white px-4 text-[15px] text-ink hover:border-brand-600 hover:text-brand-700 disabled:opacity-50",
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-field bg-white px-4 text-[15px] text-ink hover:border-brand-600 hover:text-brand-700 disabled:opacity-50",
 };

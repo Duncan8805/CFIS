@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { BusyOverlay } from "@/components/busy";
 import { exportPeriod } from "@/app/actions/export";
 import { buttonClass } from "@/components/page-header";
 import { toXlsx } from "@/lib/export/xlsx";
@@ -34,13 +35,14 @@ export function ExportButton({ periodId }: { periodId: number }) {
 
   return (
     <>
+      {busy && <BusyOverlay label="匯出 Excel 中…" />}
       {error && (
         <span role="alert" className="no-print text-[14px] text-red-700">
           {error}
         </span>
       )}
       <button type="button" onClick={run} disabled={busy} className={`${buttonClass.secondary} no-print`}>
-        {busy ? "匯出中…" : "匯出 Excel"}
+        匯出 Excel
       </button>
     </>
   );

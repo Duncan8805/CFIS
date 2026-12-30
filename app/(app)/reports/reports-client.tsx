@@ -49,7 +49,7 @@ export function TrendChart({ points }: { points: TrendPoint[] }) {
               type="button"
               aria-pressed={metric === x.key}
               onClick={() => setMetric(x.key)}
-              className={`min-h-10 rounded-[4px] border px-3.5 text-[15px] ${
+              className={`min-h-10 rounded-lg border px-3.5 text-[15px] ${
                 metric === x.key ? "border-brand-600 bg-brand-600 font-bold text-white" : "border-field bg-white text-ink-2"
               }`}
             >
@@ -73,7 +73,7 @@ export function TrendChart({ points }: { points: TrendPoint[] }) {
                   </span>
                 )}
                 <div
-                  className={`w-14 rounded-t-[2px] ${last ? "bg-brand-600" : "bg-brand-200"}`}
+                  className={`w-14 rounded-t-lg ${last ? "bg-brand-600" : "bg-brand-200"}`}
                   style={{ height: `${Math.max(2, Math.round((p[metric] / max) * 150))}px` }}
                 />
               </div>
@@ -139,7 +139,7 @@ export function SiteTable({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[760px] border-collapse whitespace-nowrap text-[15px] [&_td]:border [&_td]:border-line-soft [&_th]:border [&_th]:border-line-soft">
+      <table className="w-full min-w-[760px] border-collapse whitespace-nowrap text-[15px] [&_td]:border-b [&_td]:border-line-soft">
         <thead>
           <tr className="border-b-2 border-line bg-head text-[15px] text-ink-2">
             <th className="px-3 py-1 text-left font-bold">
@@ -166,8 +166,8 @@ export function SiteTable({
               <td className="tabular px-3 py-2 text-right">{fmt(r.kg)}</td>
               <td className="px-3 py-2.5">
                 <div className="flex items-center gap-2">
-                  <div className="h-2 w-24 overflow-hidden bg-line-soft">
-                    <div className="h-full bg-brand-600" style={{ width: `${Math.round(r.share * 100)}%` }} />
+                  <div className="h-2 w-24 overflow-hidden rounded-full bg-line-soft">
+                    <div className="h-full rounded-full bg-brand-600" style={{ width: `${Math.round(r.share * 100)}%` }} />
                   </div>
                   <span className="tabular text-[14px] text-ink-2">{fmt(r.share * 100, 1)}%</span>
                 </div>

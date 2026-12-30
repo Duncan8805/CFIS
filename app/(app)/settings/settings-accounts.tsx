@@ -11,7 +11,7 @@ export function SettingsAccounts({ accounts }: { accounts: AccountRow[] }) {
   const [adding, setAdding] = useState(false);
   const nextOrder = Math.max(0, ...accounts.map((a) => a.sortOrder)) + 10;
   return (
-    <Section id="accounts" title="農會帳號" description="印在收款單上的帳號。列印時可以勾選要印哪幾個。">
+    <Section id="accounts-panel" title="農會帳號">
       <div className="flex flex-col gap-3">
         {accounts.map((a) => (
           <AccountForm key={a.id} initial={a} />
@@ -27,7 +27,7 @@ export function SettingsAccounts({ accounts }: { accounts: AccountRow[] }) {
         <button
           type="button"
           onClick={() => setAdding(true)}
-          className="mt-3 min-h-11 rounded-[4px] border border-dashed border-brand-600 bg-white px-4 text-[15px] font-bold text-brand-700"
+          className="mt-3 min-h-11 rounded-lg border border-dashed border-brand-600 bg-white px-4 text-[15px] font-bold text-brand-700"
         >
           ＋ 新增帳號
         </button>
@@ -53,7 +53,7 @@ function AccountForm({ initial, onDone }: { initial: Omit<AccountRow, "id"> & { 
     });
 
   return (
-    <div className={`rounded-[4px] border border-line p-3 ${form.active ? "" : "bg-panel"}`}>
+    <div className={`rounded-lg border border-line p-3 ${form.active ? "" : "bg-panel"}`}>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="農會">
           <input className={inputClass} value={form.org} onChange={(e) => set("org", e.target.value)} placeholder="例：鹿草農會本會" />
@@ -74,9 +74,9 @@ function AccountForm({ initial, onDone }: { initial: Omit<AccountRow, "id"> & { 
           使用中
         </label>
         <label className="flex min-h-11 items-center gap-2 text-[15px]">
-          排序
+          <span className="whitespace-nowrap">排序</span>
           <input
-            className={`${inputClass} w-20 text-right`}
+            className={`${inputClass} tabular w-20! text-right`}
             inputMode="numeric"
             value={form.sortOrder}
             onChange={(e) => set("sortOrder", Number(e.target.value.replace(/\D/g, "")) || 0)}
@@ -84,7 +84,7 @@ function AccountForm({ initial, onDone }: { initial: Omit<AccountRow, "id"> & { 
         </label>
         <div className="ml-auto flex items-center gap-3">
           {onDone && (
-            <button type="button" onClick={onDone} className="min-h-11 rounded-[4px] border border-field bg-white px-4 text-[15px] text-ink">
+            <button type="button" onClick={onDone} className="min-h-11 rounded-lg border border-field bg-white px-4 text-[15px] text-ink">
               取消
             </button>
           )}

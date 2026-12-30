@@ -44,7 +44,7 @@ export default async function Home() {
       .filter((s) => s.noName > 0)
       .map((s) => ({
         title: `${s.site.name}：${s.noName} 筆沒有姓名`,
-        detail: "新增後還沒填，列印時會略過",
+        detail: "",
         action: "查看",
         href: `/grain?site=${s.site.id}`,
       })),
@@ -52,7 +52,7 @@ export default async function Home() {
       ? [
           {
             title: noAgent.length === 1 ? `${noAgent[0].site.name}：代收人電話未填` : `${noAgent.length} 個收購點的代收人電話未填`,
-            detail: `${noAgent.length > 1 ? noAgent.map((s) => s.site.name).join("、") + "；" : ""}週報表備註會是空白`,
+            detail: noAgent.length > 1 ? noAgent.map((s) => s.site.name).join("、") : "",
             action: "設定",
             href: `/settings/sites?edit=${noAgent[0].site.id}`,
           },
@@ -62,7 +62,7 @@ export default async function Home() {
       ? [
           {
             title: `農民名冊：${noFileNo.n} 位還沒有檔號`,
-            detail: "照核定通知單補上檔號，之後統計、找資料比較準",
+            detail: "",
             action: "去補",
             href: "/farmers",
           },
@@ -72,7 +72,7 @@ export default async function Home() {
 
   const stats = [
     { label: "公糧筆數", value: fmt(totals.count), sub: `${activeSites.length} 個收購點` },
-    { label: "總公斤", value: fmt(totals.kg), sub: "本期累計" },
+    { label: "總公斤", value: fmt(totals.kg), sub: "" },
     {
       label: "週報表待補",
       value: fmt(totals.weeklyPending),
@@ -86,20 +86,21 @@ export default async function Home() {
     },
     {
       label: "收",
-      value: `NT$ ${fmt(totals.collect)}`,
+      unit: "NT$",
+      value: fmt(Math.round(totals.collect)),
       sub: [
         totals.collectText ? `另有 ${totals.collectText} 筆寫「扣」` : "",
         totals.depositMissing ? `${totals.depositMissing} 筆入簿未填` : "",
       ]
         .filter(Boolean)
-        .join("・") || "入簿 − 先付",
+        .join("・"),
       brand: true,
     },
   ];
 
   // 合計列：跟各列同一套算法
   const named = sites.reduce((n, s) => n + (s.count - s.noName), 0);
-  const cell = "border border-line-soft px-2.5 py-2";
+  const cell = "border-b border-line-soft px-3 py-2.5";
 
   return (
     <div className="max-w-[1280px]">
@@ -124,17 +125,18 @@ export default async function Home() {
       {/* 一條有直線分隔的數字列（像試算表的表頭），不是一張張卡片 */}
       <section
         aria-label="本期數字"
-        className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-[4px] border border-line bg-line-soft xl:grid-cols-4"
+        className="mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line-soft xl:grid-cols-4"
       >
         {stats.map((s) => (
           <div key={s.label} className="flex min-w-0 flex-col gap-0.5 bg-white px-4 py-3">
             <span className="text-[14px] text-muted">{s.label}</span>
             <span
-              className={`tabular truncate text-[24px] font-semibold leading-tight xl:text-[26px] ${s.warn ? "text-warn-700" : s.brand ? "text-brand-700" : "text-ink"}`}
+              className={`tabular whitespace-nowrap text-[19px] font-semibold leading-tight md:text-[24px] xl:text-[26px] ${s.warn ? "text-warn-700" : s.brand ? "text-brand-700" : "text-ink"}`}
             >
+              {s.unit && <span className="max-md:hidden">{s.unit} </span>}
               {s.value}
             </span>
-            <span className="truncate text-[14px] text-muted">{s.sub}</span>
+            {s.sub && <span className="text-[14px] text-muted md:truncate">{s.sub}</span>}
           </div>
         ))}
       </section>
@@ -142,19 +144,18 @@ export default async function Home() {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
         <section
           aria-labelledby="sites-h"
-          className="min-w-0 flex-1 overflow-hidden rounded-[4px] border border-line bg-white order-2 lg:order-1"
+          className="min-w-0 flex-1 overflow-hidden rounded-xl border border-line bg-white order-2 lg:order-1"
         >
           <div className="flex flex-wrap items-baseline gap-x-3 border-b border-line bg-head px-3.5 py-2.5">
             <h2 id="sites-h" className="text-[16px] font-bold">
               各收購點
             </h2>
-            <span className="text-[14px] text-muted">點名稱直接打開公糧</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] border-collapse whitespace-nowrap text-[15px]">
               <thead>
                 <tr className="bg-head text-left text-[15px] text-ink-2">
-                  <th className="w-10 border border-line-soft px-1 py-2 text-center text-[13px] font-medium text-muted">#</th>
+                  <th className="w-10 border-b border-line-soft px-1 py-2 text-center text-[13px] font-medium text-muted">#</th>
                   <th className={`${cell} font-bold`}>收購點</th>
                   <th className={`${cell} text-right font-bold`}>筆數</th>
                   <th className={`${cell} text-right font-bold`}>公斤</th>
@@ -169,9 +170,9 @@ export default async function Home() {
                   const complete = s.weeklyPending === 0;
                   return (
                     <tr key={s.site.id}>
-                      <td className="tabular border border-line-soft bg-panel px-1 text-center text-[13px] text-muted">{i + 1}</td>
+                      <td className="tabular border-b border-line-soft px-1 text-center text-[13px] text-muted">{i + 1}</td>
                       <td className={`${cell} font-medium`}>
-                        <Link href={`/grain?site=${s.site.id}`} className="text-ink underline-offset-4 hover:text-brand-700 hover:underline">
+                        <Link href={`/grain?site=${s.site.id}`} className="inline-flex min-h-11 min-w-16 items-center text-ink underline-offset-4 hover:text-brand-700 hover:underline lg:min-h-0 lg:min-w-0">
                           {s.site.name}
                         </Link>
                         {!s.site.active && <span className="ml-2 text-[13px] text-muted">停用</span>}
@@ -188,22 +189,22 @@ export default async function Home() {
                                 <span className="tabular">
                                   {done} / {named}
                                 </span>
-                                　缺 <span className="tabular">{s.weeklyPending}</span>
+                                <span className="ml-2">缺 </span><span className="tabular">{s.weeklyPending}</span>
                               </>
                             )}
                           </span>
                         )}
                       </td>
                       <td className={`${cell} text-[15px]`}>
-                        <Link href={`/grain?site=${s.site.id}`} className="text-brand-600 underline-offset-4 hover:text-brand-700 hover:underline">
+                        <Link href={`/grain?site=${s.site.id}`} className="inline-flex min-h-11 items-center px-1 text-brand-600 underline-offset-4 hover:text-brand-700 hover:underline lg:min-h-0 lg:px-0">
                           公糧
                         </Link>
                         ・
-                        <Link href={`/weekly?site=${s.site.id}`} className="text-brand-600 underline-offset-4 hover:text-brand-700 hover:underline">
+                        <Link href={`/weekly?site=${s.site.id}`} className="inline-flex min-h-11 items-center px-1 text-brand-600 underline-offset-4 hover:text-brand-700 hover:underline lg:min-h-0 lg:px-0">
                           週報表
                         </Link>
                         ・
-                        <Link href={`/receipts?site=${s.site.id}`} className="text-brand-600 underline-offset-4 hover:text-brand-700 hover:underline">
+                        <Link href={`/receipts?site=${s.site.id}`} className="inline-flex min-h-11 items-center px-1 text-brand-600 underline-offset-4 hover:text-brand-700 hover:underline lg:min-h-0 lg:px-0">
                           收款單
                         </Link>
                       </td>
@@ -214,7 +215,7 @@ export default async function Home() {
               {sites.length > 0 && (
                 <tfoot>
                   <tr className="bg-head font-bold [&>td]:border-line">
-                    <td className="border px-1" />
+                    <td className="border-b px-1" />
                     <td className={cell}>合計</td>
                     <td className={`${cell} tabular text-right`}>{fmt(totals.count)}</td>
                     <td className={`${cell} tabular text-right`}>{fmt(totals.kg)}</td>
@@ -232,7 +233,7 @@ export default async function Home() {
         {todos.length > 0 && (
           <section
             aria-labelledby="todo-h"
-            className="overflow-hidden rounded-[4px] border border-warn-line bg-white order-1 lg:order-2 lg:w-[360px] lg:shrink-0"
+            className="overflow-hidden rounded-xl border border-warn-line bg-white order-1 lg:order-2 lg:w-[360px] lg:shrink-0"
           >
             <h2 id="todo-h" className="border-b border-warn-line bg-warn-50 px-3.5 py-2.5 text-[16px] font-bold text-warn-800">
               待處理　<span className="tabular">{todos.length}</span>
@@ -242,11 +243,11 @@ export default async function Home() {
                 <li key={t.title} className="flex items-center gap-3 border-b border-line-soft px-3.5 py-2.5 last:border-b-0">
                   <div className="min-w-0 flex-1">
                     <div className="font-medium">{t.title}</div>
-                    <div className="text-[14px] text-muted">{t.detail}</div>
+                    {t.detail && <div className="text-[14px] text-muted">{t.detail}</div>}
                   </div>
                   <Link
                     href={t.href}
-                    className="inline-flex min-h-11 shrink-0 items-center rounded-[4px] border border-field bg-white px-3 text-[15px] font-bold text-brand-700 hover:border-brand-600"
+                    className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-field bg-white px-3 text-[15px] font-bold text-brand-700 hover:border-brand-600"
                   >
                     {t.action}
                   </Link>

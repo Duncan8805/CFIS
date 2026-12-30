@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { savePeriodCalc, savePeriodMoisture } from "@/app/actions/periods";
 import { saveVendorName } from "@/app/actions/settings";
 import type { CalcSettings } from "@/lib/data/settings";
+import { InfoTip } from "@/components/info-tip";
 import { Field, inputClass, SaveButton, Section, useSave } from "./ui";
 
 export function SettingsCalc({
@@ -18,9 +19,15 @@ export function SettingsCalc({
 }) {
   return (
     <Section
-      id="calc"
+      id="calc-panel"
       title={`計算參數：${periodLabel}`}
-      description="計算參數每一期各一組，這裡改的是正在看的這一期；其他期別不受影響。改了之後，這一期的公糧、週報表、收款單都會用新的數字重新計算（包含已經輸入的資料）。"
+      description={
+        <>
+          <span>只改這一期，其他期別不受影響。改了之後，這一期已經輸入的資料也會用新的數字重算。</span>
+          <span>利 = 分 × 每分利；運費 = 公斤 × 每公斤運費。</span>
+          <span>每公頃收購量照農會核定通知單填，輸入公糧時打面積就會先算出建議數量；空白就不建議。</span>
+        </>
+      }
     >
       <div className="flex flex-col gap-6">
         <CalcForm periodId={periodId} settings={settings} />
@@ -78,15 +85,12 @@ function CalcForm({ periodId, settings }: { periodId: number; settings: CalcSett
 
   return (
     <div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Field label="每分利（利 = 分 × 這個數字）">{numberInput("interestPerFen", "decimal")}</Field>
-        <Field label="每公斤運費（運費 = 公斤 × 這個數字）">{numberInput("freightPerKg", "decimal")}</Field>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <Field label="每分利">{numberInput("interestPerFen", "decimal")}</Field>
+        <Field label="每公斤運費">{numberInput("freightPerKg", "decimal")}</Field>
         <Field label="每公頃計畫收購（公斤）">{numberInput("planKgPerHa", "numeric", "例：2500")}</Field>
         <Field label="每公頃輔導收購（公斤）">{numberInput("guideKgPerHa", "numeric", "例：1900")}</Field>
       </div>
-      <p className="mt-2 text-[15px] text-muted">
-        每公頃的數量照農會核定通知單填（例如第 2 期：計畫 2,500、輔導 1,900）。填了之後，輸入公糧時打核定面積（分），系統會先算出建議的計畫、輔導數量，再對照單子修改；空白就不建議。
-      </p>
       <div className="mt-3">
         <SaveButton status={status} dirty={dirty} onClick={save} />
       </div>
@@ -100,8 +104,10 @@ function VendorForm({ vendorName }: { vendorName: string }) {
   const { status, run } = useSave();
   return (
     <div className="border-t border-line-soft pt-5">
-      <h3 className="font-bold">週報表上的繳交業者</h3>
-      <p className="mt-1 text-[15px] text-muted">所有期別共用。</p>
+      <h3 className="font-bold">
+        週報表上的繳交業者
+        <InfoTip>所有期別共用。</InfoTip>
+      </h3>
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <div className="w-60">
           <input className={inputClass} value={value} aria-label="繳交業者" onChange={(e) => setValue(e.target.value)} />
@@ -148,11 +154,14 @@ function MoistureTable({ periodId, rows }: { periodId: number; rows: { moisture:
 
   return (
     <div>
-      <h3 className="font-bold">水分折算率</h3>
-      <p className="mt-1 text-[15px] text-muted">
-        濕稻穀數量 = 公斤 ÷ 折算率。水分低於最小那一列時折算率為 0（週報表濕穀數量留白）；水分介於兩列之間時用較小那一列。
-      </p>
-      <table className="tabular mt-3 w-full max-w-sm text-[15px]">
+      <h3 className="font-bold">
+        水分折算率
+        <InfoTip>
+          <span>濕稻穀數量 = 公斤 ÷ 折算率。</span>
+          <span>水分介於兩列之間時用較小那一列；低於最小那一列時，週報表的濕穀數量留白。</span>
+        </InfoTip>
+      </h3>
+      <table className="tabular mt-3 w-full max-w-md text-[15px]">
         <thead>
           <tr className="text-ink-2">
             <th className="pb-1 text-left font-sans font-medium">水分（%）</th>
@@ -186,7 +195,7 @@ function MoistureTable({ periodId, rows }: { periodId: number; rows: { moisture:
                   type="button"
                   onClick={() => setForm((f) => f.filter((_, j) => j !== i))}
                   aria-label={`刪除第 ${i + 1} 列`}
-                  className="min-h-11 rounded-[4px] px-2 font-sans text-[15px] text-red-700 hover:bg-red-50 hover:underline"
+                  className="min-h-11 whitespace-nowrap rounded-lg px-3 font-sans text-[15px] text-red-700 hover:bg-red-50 hover:underline"
                 >
                   刪除
                 </button>
@@ -199,7 +208,7 @@ function MoistureTable({ periodId, rows }: { periodId: number; rows: { moisture:
         <button
           type="button"
           onClick={() => setForm((f) => [...f, { moisture: "", rate: "" }])}
-          className="min-h-11 rounded-[4px] border border-field bg-white px-4 text-[15px] text-ink hover:border-brand-600"
+          className="min-h-11 rounded-lg border border-field bg-white px-4 text-[15px] text-ink hover:border-brand-600"
         >
           ＋ 加一列
         </button>

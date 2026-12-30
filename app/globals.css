@@ -1,38 +1,40 @@
 @import "tailwindcss";
 
-/* 「事務所」風格：像試算表的冷灰底、白色表格、藍色主色；橘色只用在「要注意」的地方 */
+/* 主色取自長富的圖示（稻綠）；稻穀金只用在選單「目前這一頁」；橘色只用在「要注意」的地方 */
 @theme {
-  --color-brand-50: #eef4fc;
-  --color-brand-100: #dce8f8;
-  --color-brand-200: #b7ceef;
-  --color-brand-500: #2f6fcc;
-  --color-brand-600: #1f5fbf;
-  --color-brand-700: #16468f;
-  --color-paper: #f3f5f8;
-  --color-panel: #f7f8fa;
-  --color-calc: #f7f8fa;
-  --color-head: #eef1f5;
-  --color-line: #d5dbe4;
-  --color-line-soft: #e3e7ed;
-  --color-field: #b8c1cf;
-  --color-ink: #1e2633;
-  --color-ink-2: #3b4556;
-  --color-muted: #5b6577;
-  --color-faint: #5b6577;
-  --color-ghost: #6b7486;
+  --color-brand-50: #edf5f0;
+  --color-brand-100: #d8eadf;
+  --color-brand-200: #a9cfb9;
+  --color-brand-500: #3a8762;
+  --color-brand-600: #266a49;
+  --color-brand-700: #1a5237;
+  --color-paper: #f4f6f3;
+  --color-panel: #fafbf9;
+  --color-calc: #f6f8f5;
+  --color-head: #f0f3ee;
+  --color-line: #d8dfd7;
+  --color-line-soft: #e6ebe4;
+  --color-field: #b6c1b7;
+  --color-ink: #1b2721;
+  --color-ink-2: #38463e;
+  --color-muted: #596860;
+  --color-faint: #596860;
+  --color-ghost: #6c7a71;
   --color-warn-50: #fdf3e7;
   --color-warn-100: #fbe8d2;
   --color-warn-line: #e8c9a6;
   --color-warn-500: #b4530a;
   --color-warn-700: #8a3f06;
   --color-warn-800: #6e3204;
-  /* 上方深色選單列 */
-  --color-chrome: #1e2633;
-  --color-chrome-ink: #e6eaf0;
-  --color-chrome-muted: #c3cbd8;
-  --font-sans: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", ui-sans-serif, system-ui, sans-serif;
-  /* 中文字沒有等寬字：退回一般的黑體，不要掉到細明體 */
-  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", monospace;
+  /* 選單上標示目前這一頁的稻穀金 */
+  --color-gold: #ecbf4b;
+  /* 上方深綠選單列 */
+  --color-chrome: #1b4632;
+  --color-chrome-ink: #f4f8f4;
+  --color-chrome-muted: #c5d9cc;
+  --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", ui-sans-serif, system-ui, sans-serif;
+  /* 數字：每個數字一樣寬，上下對得齊；中文退回一般的黑體 */
+  --font-num: "IBM Plex Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", ui-sans-serif, sans-serif;
 }
 
 :root {
@@ -47,10 +49,16 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* 數字欄位：等寬字、對齊（像試算表）；IBM Plex Mono 載不到時用系統的等寬字 */
+/* 數字欄位：數字等寬、上下對齊 */
 .tabular {
-  font-family: var(--font-mono);
+  font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
+}
+
+/* 用鍵盤操作時看得到游標在哪 */
+:where(a, button, summary, [type="checkbox"], [type="radio"]):focus-visible {
+  outline: 3px solid var(--color-gold);
+  outline-offset: 2px;
 }
 
 /* iPhone 底部手勢列的安全區 */
@@ -330,4 +338,17 @@ body {
 }
 .grain-print tr.total td {
   font-weight: bold;
+}
+
+/* 中央的「讀取中」圈圈：等 0.2 秒才浮出來，很快就好的動作不會閃一下 */
+.busy-overlay {
+  animation: busy-in 0.15s ease-out 0.2s both;
+}
+@keyframes busy-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }

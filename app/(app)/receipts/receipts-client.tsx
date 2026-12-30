@@ -54,7 +54,7 @@ export function ReceiptsClient({
 
   return (
     <>
-      <section className="mb-4 flex flex-col overflow-hidden rounded-[4px] border border-line bg-white text-[15px] print:hidden">
+      <section className="mb-4 flex flex-col overflow-hidden rounded-xl border border-line bg-white text-[15px] print:hidden">
         <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-line bg-head px-3.5 py-1.5">
           <span className="font-bold">{siteName}</span>
           <label className="flex min-h-11 cursor-pointer items-center gap-2.5">
@@ -100,7 +100,7 @@ export function ReceiptsClient({
             type="button"
             onClick={() => setListOpen((v) => !v)}
             aria-expanded={listOpen}
-            className="min-h-11 rounded-[4px] px-2 font-bold text-brand-700 underline underline-offset-4 hover:bg-brand-50"
+            className="min-h-11 rounded-lg px-2 font-bold text-brand-700 underline underline-offset-4 hover:bg-brand-50"
           >
             {listOpen ? "收起名單" : "選擇要印的農民"}
           </button>
@@ -141,13 +141,13 @@ export function ReceiptsClient({
       </section>
 
       {selected.length === 0 ? (
-        <p className="rounded-[4px] border border-dashed border-field bg-white p-6 text-center text-[15px] text-muted print:hidden">
+        <p className="rounded-lg border border-dashed border-field bg-white p-6 text-center text-[15px] text-muted print:hidden">
           {receipts.length === 0 ? "這個收購點還沒有公糧資料。" : "沒有要印的收款單。"}
         </p>
       ) : (
         // 螢幕上縮小預覽；列印時是實際大小
         <div className="-mx-4 overflow-x-auto px-4 print:m-0 print:overflow-visible print:p-0">
-          <div ref={pagesRef} className="receipts origin-top-left max-md:[zoom:0.45] print:[zoom:1]">
+          <div ref={pagesRef} className="receipts origin-top-left max-lg:[zoom:0.85] max-md:[zoom:0.45] print:[zoom:1]">
             {pages.map((page, p) => (
               <div key={p} className="page">
                 {page.map((r, i) => (r ? <ReceiptSlip key={r.id} data={r} accounts={chosenAccounts} /> : <div key={`e${i}`} className="slip empty" />))}

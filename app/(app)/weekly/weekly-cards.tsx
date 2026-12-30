@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { BusyLabel, Spinner } from "@/components/busy";
 import { SAVE_FAILED_MESSAGE } from "@/components/use-record-saver";
 import { DISCARD_CONFIRM, useUnsavedGuard } from "@/components/use-unsaved-guard";
 import { formatDate, WEEKLY_LABEL, weeklyFieldText, type WeeklyField } from "@/lib/weekly/fields";
@@ -14,7 +15,7 @@ export function WeeklyCards({ rows, save }: { rows: WRow[]; save: WeeklySaveFn }
 
   return (
     <>
-      <ul className="flex flex-col overflow-hidden rounded-[4px] border border-line bg-white">
+      <ul className="flex flex-col overflow-hidden rounded-xl border border-line bg-white">
         {rows.map((r, i) => (
           <li key={r.row.entryId} className="border-b border-line-soft last:border-b-0">
             <button
@@ -25,7 +26,7 @@ export function WeeklyCards({ rows, save }: { rows: WRow[]; save: WeeklySaveFn }
               <span className="flex items-baseline gap-2">
                 <span className="tabular text-[13px] text-muted">{i + 1}</span>
                 <span className="text-lg font-bold">{r.row.name || "（沒有姓名）"}</span>
-                {r.saving && <span className="size-2 animate-pulse rounded-full bg-brand-500" aria-label="儲存中" />}
+                {r.saving && <Spinner className="size-3.5 self-center text-brand-600" />}
                 {r.row.kg !== null && <span className="ml-auto text-[15px] text-ink-2"><span className="tabular">{fmt(r.row.kg)}</span> 公斤</span>}
               </span>
               <span className="flex items-baseline gap-3 text-[15px]">
@@ -112,12 +113,12 @@ function EditSheet({ r, save, onClose }: { r: WRow; save: WeeklySaveFn; onClose:
       >
         <div className="mb-1 flex items-center">
           <h2 className="text-[20px] font-bold">{r.row.name}</h2>
-          <button type="button" onClick={requestClose} className="ml-auto min-h-12 rounded-[4px] border border-field px-4 text-[17px] text-ink">
+          <button type="button" onClick={requestClose} className="ml-auto min-h-12 rounded-lg border border-field px-4 text-[17px] text-ink">
             取消
           </button>
         </div>
         <p className="mb-3 text-[15px] text-muted">
-          {fmt(r.row.kg)} 公斤・濕穀 {fmt(r.wetQuantity)}（姓名與公斤在「公糧」修改）
+          {fmt(r.row.kg)} 公斤・濕穀 {fmt(r.wetQuantity)}
         </p>
         <div className="grid grid-cols-2 gap-3">
           {FORM_FIELDS.map(({ field, mode, placeholder, wide }) => (
@@ -128,7 +129,7 @@ function EditSheet({ r, save, onClose }: { r: WRow; save: WeeklySaveFn; onClose:
                 onChange={(e) => setDraft({ ...draft, [field]: e.target.value })}
                 inputMode={mode}
                 placeholder={placeholder}
-                className={`tabular h-12 rounded-[4px] border border-field bg-white px-3 text-[17px] text-ink placeholder:text-ghost focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/30 ${
+                className={`tabular h-12 rounded-lg border border-field bg-white px-3 text-[17px] text-ink placeholder:text-ghost focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/30 ${
                   mode ? "text-right" : ""
                 }`}
               />
@@ -136,16 +137,16 @@ function EditSheet({ r, save, onClose }: { r: WRow; save: WeeklySaveFn; onClose:
           ))}
         </div>
         {error && (
-          <p role="alert" className="mt-3 rounded-[4px] border border-red-700 bg-red-50 px-3 py-2 text-[16px] text-red-800">
+          <p role="alert" className="mt-3 rounded-lg border border-red-700 bg-red-50 px-3 py-2 text-[16px] text-red-800">
             {error}
           </p>
         )}
         <button
           type="submit"
           disabled={busy}
-          className="mt-4 h-[52px] w-full rounded-[4px] bg-brand-600 text-[17px] font-bold text-white disabled:opacity-50"
+          className="mt-4 h-[52px] w-full rounded-lg bg-brand-600 text-[17px] font-bold text-white disabled:opacity-50"
         >
-          {busy ? "儲存中…" : "儲存"}
+          <BusyLabel busy={busy} busyText="儲存中…">儲存</BusyLabel>
         </button>
       </form>
     </div>

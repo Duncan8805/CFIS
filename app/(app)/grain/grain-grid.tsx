@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { BusyLabel, Spinner } from "@/components/busy";
 import { GridCell, focusCell } from "@/components/grid-cell";
 import { ROWS_PER_PAGE } from "@/lib/calc";
 import { fieldText, splitPhones, type EditableField } from "@/lib/grain/fields";
@@ -18,19 +19,19 @@ const COLUMNS: Column[] = [
   { kind: "edit", field: "fileNo", label: "檔號", list: "farmer-file-nos", className: "tabular w-[124px] text-brand-700 font-medium" },
   { kind: "edit", field: "code", label: "編號", className: "tabular w-16 text-muted" },
   // 「扣」單獨一欄放在姓名前面（原本是在「收」欄打字）；有填的那一筆不算 收
-  { kind: "edit", field: "collect", label: "扣", sub: "有扣才填", className: "w-[76px] font-bold text-warn-700" },
+  { kind: "edit", field: "collect", label: "扣", className: "w-[76px] font-bold text-warn-700" },
   // 姓名、電話給固定寬度：表格是 min-w-max，全部空白時欄位會縮到打不進字
   { kind: "edit", field: "name", label: "姓名", list: "farmer-names", className: "w-[120px] font-medium" },
   { kind: "edit", field: "phone", label: "電話", className: "tabular w-[128px] text-ink-2" },
   { kind: "edit", field: "fen", label: "分", sub: "核定面積", numeric: true, className: "tabular w-[88px]" },
   { kind: "edit", field: "plan", label: "計畫收購", numeric: true, className: "tabular w-[88px]" },
   { kind: "edit", field: "guide", label: "輔導收購", numeric: true, className: "tabular w-[88px]" },
-  { kind: "calc", key: "kg", label: "公斤", sub: "計畫＋輔導" },
+  { kind: "calc", key: "kg", label: "公斤" },
   { kind: "calc", key: "interest", label: "利" },
   { kind: "calc", key: "freight", label: "運費" },
   { kind: "calc", key: "prepaid", label: "先付" },
   { kind: "edit", field: "deposit", label: "入簿", numeric: true, className: "tabular w-[104px]" },
-  { kind: "calc", key: "collect", label: "收", sub: "入簿－先付" },
+  { kind: "calc", key: "collect", label: "收" },
   { kind: "edit", field: "address", label: "地址", className: "min-w-48 text-muted" },
 ];
 const EDIT_FIELDS = COLUMNS.filter((c) => c.kind === "edit").map((c) => c.field);
@@ -38,7 +39,7 @@ const EDIT_FIELDS = COLUMNS.filter((c) => c.kind === "edit").map((c) => c.field)
 // 表頭上面一排：說明每一組欄位從哪裡來
 const GROUPS: { label: string; span: number; calc?: boolean }[] = [
   { label: "農民", span: 5 },
-  { label: "照農會核定通知單輸入", span: 3 },
+  { label: "核定通知單", span: 3 },
   { label: "自動計算", span: 4, calc: true },
   { label: "輸入", span: 1 },
   { label: "自動", span: 1, calc: true },
@@ -47,6 +48,8 @@ const GROUPS: { label: string; span: number; calc?: boolean }[] = [
 const GROUP_START = new Set([6, 9, 13, 14, 15]); // 這些欄（含 # 欄的索引）左邊畫深一點的分隔線
 
 const GRID_ID = "grain";
+// 往右捲去填入簿時，姓名固定在左邊，才知道正在填誰的
+const STICKY_NAME = "sticky -left-px shadow-[inset_-1px_0_0_var(--color-line)]";
 // 每一格都有格線（像試算表）；欄位分組的地方用深一點的線
 const cellLine = (i: number) => (GROUP_START.has(i) ? "border border-line-soft border-l-line" : "border border-line-soft");
 
@@ -92,10 +95,10 @@ export function GrainGrid({
   const anySplit = rows.some((r) => r.record.planKg !== null || r.record.guideKg !== null);
 
   return (
-    <section aria-label="公糧表" className="overflow-hidden rounded-[4px] border border-line bg-white">
+    <section aria-label="公糧表" className="overflow-hidden rounded-xl border border-line bg-white">
       {/* 表格自己上下左右捲動：標頭固定在上面、合計固定在下面，往下滑也看得到每一欄要填什麼。
           scroll-padding 讓方向鍵移動時，格子不會被固定的標頭、合計蓋住 */}
-      <div className="max-h-[calc(100dvh-4.5rem)] overflow-auto scroll-pb-14 scroll-pt-24">
+      <div className="max-h-[calc(100dvh-4.5rem)] overflow-auto scroll-pb-14 scroll-pl-32 scroll-pt-24">
         <table data-grid={GRID_ID} className="w-full min-w-max border-collapse whitespace-nowrap text-[15px]">
           <thead className="sticky top-0 z-10 shadow-[0_2px_0_var(--color-line)]">
             <tr className="bg-head text-[13px] text-ink-2">
@@ -123,7 +126,7 @@ export function GrainGrid({
                       c.kind === "calc" && c.key !== "kg" && c.key !== "collect" ? "font-medium text-ink-2" : "font-bold"
                     } ${(c.kind === "edit" && c.field === "fileNo") || (c.kind === "calc" && c.key === "collect") ? "text-brand-700" : ""} ${
                       c.kind === "edit" && c.field === "collect" ? "text-warn-700" : ""
-                    }`}
+                    } ${c.kind === "edit" && c.field === "name" ? `${STICKY_NAME} z-[1] bg-head` : ""}`}
                   >
                     {c.label}
                     {c.sub && <div className="text-[13px] font-normal text-muted">{c.sub}</div>}
@@ -137,7 +140,7 @@ export function GrainGrid({
             {rows.map((row, r) => (
               <tr key={row.record.id} className="hover:bg-brand-50/60">
                 <td className="tabular border border-line-soft bg-panel px-1 text-center text-[13px] text-muted">
-                  {row.saving ? <span className="inline-block size-2 animate-pulse rounded-full bg-brand-500" title="儲存中" /> : r + 1}
+                  {row.saving ? <Spinner className="size-3.5 align-middle text-brand-600" /> : r + 1}
                 </td>
                 {COLUMNS.map((c, i) => {
                   if (c.kind === "calc") {
@@ -164,7 +167,7 @@ export function GrainGrid({
                   return (
                     <td
                       key={field}
-                      className={`p-0 ${cellLine(i + 1)} ${field === "collect" && row.record.collectOverride ? "bg-warn-50" : ""} ${c.className ?? ""}`}
+                      className={`p-0 ${cellLine(i + 1)} ${field === "collect" && row.record.collectOverride ? "bg-warn-50" : ""} ${field === "name" ? `${STICKY_NAME} z-[2] bg-white` : ""} ${c.className ?? ""}`}
                     >
                       <GridCell
                         gridId={GRID_ID}
@@ -193,7 +196,7 @@ export function GrainGrid({
                   <button
                     type="button"
                     onClick={() => remove(row.record.id)}
-                    className="min-h-9 rounded-[4px] px-2 text-[14px] font-medium text-red-700 hover:bg-red-50 hover:underline"
+                    className="min-h-9 rounded-lg px-2 text-[14px] font-medium text-red-700 hover:bg-red-50 hover:underline"
                     aria-label={`刪除第 ${r + 1} 列`}
                   >
                     刪除
@@ -208,9 +211,9 @@ export function GrainGrid({
                   type="button"
                   onClick={add}
                   disabled={adding}
-                  className="min-h-10 rounded-[4px] px-2 font-bold text-brand-600 hover:bg-brand-50 hover:text-brand-700 disabled:text-muted"
+                  className="min-h-10 rounded-lg px-2 font-bold text-brand-600 hover:bg-brand-50 hover:text-brand-700 disabled:text-muted"
                 >
-                  {adding ? "新增中…" : "＋ 新增一筆"}
+                  <BusyLabel busy={adding} busyText="新增中…">＋ 新增一筆</BusyLabel>
                 </button>
                 <span className="ml-3 text-[14px] text-muted">或在最後一列按 Enter</span>
               </td>

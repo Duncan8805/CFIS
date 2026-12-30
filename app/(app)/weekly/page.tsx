@@ -30,7 +30,6 @@ export default async function WeeklyPage({ searchParams }: { searchParams: Promi
           eyebrow="週報表"
           title={site.weeklySheetName}
           context={`${periodLabel(period)}・收購點：${site.name}`}
-          description="姓名、公斤、電話直接讀公糧那一筆，公糧改了這裡就跟著變；這裡只補日期、水分"
         />
       </div>
       <WeeklySheet

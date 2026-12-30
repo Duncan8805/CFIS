@@ -242,7 +242,7 @@ export function ScanNotice({
           value={form[key]}
           inputMode={opts.numeric ? "decimal" : undefined}
           onChange={(e) => setForm({ ...form, [key]: e.target.value })}
-          className={`min-h-11 rounded-[4px] border border-field bg-white px-3 text-[16px] text-ink focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/30 ${opts.numeric ? "tabular text-right" : ""}`}
+          className={`min-h-11 rounded-lg border border-field bg-white px-3 text-[16px] text-ink focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/30 ${opts.numeric ? "tabular text-right" : ""}`}
         />
       </label>
     );
@@ -252,14 +252,14 @@ export function ScanNotice({
       ref={dialogRef}
       onClose={onClose}
       aria-labelledby="scan-h"
-      className="m-auto w-[min(1100px,calc(100vw-16px))] max-w-none rounded-[4px] border border-line bg-white p-0 text-ink backdrop:bg-black/50"
+      className="m-auto w-[min(1100px,calc(100vw-16px))] max-w-none rounded-xl border border-line bg-white p-0 text-ink backdrop:bg-black/50"
     >
       <header className="flex items-center gap-3 border-b border-line bg-head px-4 py-2.5">
         <h2 id="scan-h" className="flex-1 text-[17px] font-bold">
           拍照辨識核定通知單・{siteName}
         </h2>
         {added.length > 0 && <span className="text-[14px] text-brand-700">已新增 {added.length} 筆</span>}
-        <button type="button" onClick={onClose} className="min-h-11 rounded-[4px] border border-field bg-white px-3 text-[15px] hover:border-brand-600">
+        <button type="button" onClick={onClose} className="min-h-11 rounded-lg border border-field bg-white px-3 text-[15px] hover:border-brand-600">
           {added.length ? "完成" : "關閉"}
         </button>
       </header>
@@ -268,7 +268,7 @@ export function ScanNotice({
         {step.kind === "capture" && (
           <div className="flex flex-col gap-3">
             {added.length > 0 && (
-              <p role="status" className="rounded-[4px] border border-brand-600 bg-brand-50 px-3 py-2 text-[15px]">
+              <p role="status" className="rounded-xl border border-brand-600 bg-brand-50 px-3 py-2 text-[15px]">
                 已新增「{added[added.length - 1]}」。可以拍下一張。
               </p>
             )}
@@ -276,7 +276,7 @@ export function ScanNotice({
               單子放平、光線充足，整張表格都要入鏡；橡皮筋先拿掉，字比較不會被壓到。
             </p>
             {camera !== "unavailable" && (
-              <div className="relative overflow-hidden rounded-[4px] bg-black">
+              <div className="relative overflow-hidden rounded-lg bg-black">
                 <video ref={videoRef} playsInline muted className="mx-auto max-h-[60dvh] w-full object-contain" />
                 {camera === "starting" && (
                   <p className="absolute inset-0 flex items-center justify-center text-[15px] text-white">開啟相機中…（瀏覽器問要不要允許相機時，請按允許）</p>
@@ -284,7 +284,7 @@ export function ScanNotice({
               </div>
             )}
             {camera === "unavailable" && (
-              <p className="rounded-[4px] border border-warn-line bg-warn-50 px-3 py-2 text-[15px]">
+              <p className="rounded-lg border border-warn-line bg-warn-50 px-3 py-2 text-[15px]">
                 這台裝置沒有相機，或沒有允許使用相機。可以按「選擇照片」，用手機拍好的照片。
               </p>
             )}
@@ -311,7 +311,7 @@ export function ScanNotice({
 
         {step.kind === "reading" && (
           <div className="flex flex-col items-center gap-3 py-6">
-            <img src={step.photo} alt="拍到的單子" className="max-h-[50dvh] rounded-[4px] border border-line" />
+            <img src={step.photo} alt="拍到的單子" className="max-h-[50dvh] rounded-lg border border-line" />
             <p role="status" className="flex items-center gap-2 text-[16px] text-ink-2">
               <span aria-hidden="true" className="size-5 animate-spin rounded-full border-2 border-line border-t-brand-600" />
               辨識中…大約要幾秒鐘
@@ -321,8 +321,8 @@ export function ScanNotice({
 
         {step.kind === "error" && (
           <div className="flex flex-col gap-3">
-            {step.photo && <img src={step.photo} alt="拍到的單子" className="mx-auto max-h-[40dvh] rounded-[4px] border border-line" />}
-            <p role="alert" className="rounded-[4px] border border-red-700 bg-red-50 px-3 py-2 text-[15px] text-red-800">
+            {step.photo && <img src={step.photo} alt="拍到的單子" className="mx-auto max-h-[40dvh] rounded-lg border border-line" />}
+            <p role="alert" className="rounded-lg border border-red-700 bg-red-50 px-3 py-2 text-[15px] text-red-800">
               {step.message}
             </p>
             <div className="flex flex-wrap gap-2">
@@ -345,7 +345,7 @@ export function ScanNotice({
                 <img
                   src={step.photo}
                   alt="拍到的單子"
-                  className={`w-full rounded-[4px] border border-line ${zoom ? "" : "max-h-[60dvh] object-contain"}`}
+                  className={`w-full rounded-lg border border-line ${zoom ? "" : "max-h-[60dvh] object-contain"}`}
                 />
               </button>
               <p className="text-[13px] text-muted">點照片可以放大。請對照照片，確認右邊每一格都對。</p>
@@ -357,7 +357,7 @@ export function ScanNotice({
                   {checks.map((c, i) => (
                     <li
                       key={i}
-                      className={`rounded-[4px] border px-3 py-1.5 ${c.severity === "error" ? "border-red-700 bg-red-50 text-red-800" : "border-warn-line bg-warn-50 text-ink"}`}
+                      className={`rounded-lg border px-3 py-1.5 ${c.severity === "error" ? "border-red-700 bg-red-50 text-red-800" : "border-warn-line bg-warn-50 text-ink"}`}
                     >
                       {c.message}
                     </li>
@@ -365,7 +365,7 @@ export function ScanNotice({
                 </ul>
               )}
               {checks.length === 0 && (
-                <p className="rounded-[4px] border border-brand-600 bg-brand-50 px-3 py-1.5 text-[14px]">
+                <p className="rounded-xl border border-brand-600 bg-brand-50 px-3 py-1.5 text-[14px]">
                   面積和計畫、輔導數量驗算對得上。還是請看一下姓名、檔號、地址有沒有讀錯。
                 </p>
               )}
@@ -391,7 +391,7 @@ export function ScanNotice({
               )}
               {fileNo && !inRoster && <p className="text-[14px] text-ink-2">名冊還沒有檔號 {fileNo}，新增後會自動加進名冊。</p>}
               {duplicate && (
-                <p className="rounded-[4px] border border-warn-line bg-warn-50 px-3 py-1.5 text-[14px]">
+                <p className="rounded-lg border border-warn-line bg-warn-50 px-3 py-1.5 text-[14px]">
                   這個收購點已經有檔號 {fileNo} 的資料（{duplicate.name || "沒有姓名"}），可能重複了。
                 </p>
               )}

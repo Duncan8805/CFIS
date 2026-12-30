@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { BusyOverlay } from "@/components/busy";
 import { useRouter } from "next/navigation";
 import { importSite, type ImportContext } from "@/app/actions/import";
 import { parseGrainWorkbook, parseWeeklyWorkbook } from "@/lib/import/excel";
@@ -72,7 +73,10 @@ export function ImportClient({ context }: { context: ImportContext }) {
     for (let i = 0; i < chosen.length; i++) {
       const s = chosen[i];
       setStatus({ state: "running", done: i, total: chosen.length });
-      const r = await importSite({ periodId: context.periodId, siteId: s.siteId, agentContact: s.agentContact, records: s.records });
+      const r = await importSite({ periodId: context.periodId, siteId: s.siteId, agentContact: s.agentContact, records: s.records }).catch(() => ({
+        ok: false as const,
+        error: "網路可能斷了，請重新匯入這個收購點",
+      }));
       out[s.siteId] = r.ok ? `✓ 已匯入 ${r.imported} 筆（週報表 ${r.weekly} 筆）` : `✗ ${r.error}`;
       setResults({ ...out });
     }
@@ -91,28 +95,29 @@ export function ImportClient({ context }: { context: ImportContext }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <section className="grid gap-3 rounded-[4px] border border-line bg-white p-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
+      {parsing && <BusyOverlay label="讀取檔案中…" />}
+      {status.state === "running" && <BusyOverlay label={`匯入中… 第 ${status.done + 1} 個，共 ${status.total} 個收購點`} />}
+      <section className="grid grid-cols-1 gap-3 rounded-xl border border-line bg-white p-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
         <FilePicker label="公糧 Excel（必選）" file={grainFile} onChange={setGrainFile} />
         <FilePicker label="週報表 Excel（建議一起選）" file={weeklyFile} onChange={setWeeklyFile} />
         <button
           type="button"
           onClick={analyze}
           disabled={!grainFile || parsing}
-          className="min-h-11 rounded-[4px] bg-brand-600 px-5 text-[15px] font-bold text-white hover:bg-brand-700 disabled:opacity-40"
+          className="min-h-11 rounded-lg bg-brand-600 px-5 text-[15px] font-bold text-white hover:bg-brand-700 disabled:opacity-40"
         >
-          {parsing ? "讀取中…" : "讀取並比對"}
+          讀取並比對
         </button>
       </section>
 
-      {error && <p role="alert" className="rounded-[4px] border border-red-700 bg-red-50 px-4 py-3 text-[15px] text-red-800">{error}</p>}
+      {error && <p role="alert" className="rounded-lg border border-red-700 bg-red-50 px-4 py-3 text-[15px] text-red-800">{error}</p>}
 
       {plan && (
         <>
           <Notes plan={plan} />
-          <section className="overflow-hidden rounded-[4px] border border-line bg-white">
+          <section className="overflow-hidden rounded-xl border border-line bg-white">
             <div className="flex flex-wrap items-center gap-3 border-b border-line bg-head px-4 py-2.5">
               <h2 className="text-[16px] font-bold">比對結果</h2>
-              <span className="text-[14px] text-muted">展開可以看每一筆差異；確認後勾選要匯入的收購點</span>
             </div>
             <ul className="divide-y divide-line-soft">
               {plan.sites.map((s) => (
@@ -128,20 +133,19 @@ export function ImportClient({ context }: { context: ImportContext }) {
             </ul>
           </section>
 
-          <div className="sticky bottom-20 flex flex-wrap items-center gap-3 rounded-[4px] border-2 border-line bg-white px-4 py-3 md:bottom-4">
+          <div className="sticky bottom-20 flex flex-wrap items-center gap-3 rounded-lg border-2 border-line bg-white px-4 py-3 md:bottom-4">
             <span className="text-[15px]">
               已選 {chosen.length} 個收購點、{chosen.reduce((n, s) => n + s.records.length, 0)} 筆
               {overwriting.length > 0 && <span className="font-bold text-warn-700">（{overwriting.length} 個會取代現有資料）</span>}
             </span>
             <span className="text-[15px] text-muted">
-              {status.state === "running" && `寫入中… ${status.done}/${status.total}`}
               {status.state === "done" && status.message}
             </span>
             <button
               type="button"
               onClick={runImport}
               disabled={!chosen.length || status.state === "running"}
-              className="ml-auto min-h-11 rounded-[4px] bg-brand-600 px-6 text-[15px] font-bold text-white hover:bg-brand-700 disabled:opacity-40"
+              className="ml-auto min-h-11 rounded-lg bg-brand-600 px-6 text-[15px] font-bold text-white hover:bg-brand-700 disabled:opacity-40"
             >
               匯入
             </button>
@@ -154,13 +158,13 @@ export function ImportClient({ context }: { context: ImportContext }) {
 
 function FilePicker({ label, file, onChange }: { label: string; file: File | null; onChange: (f: File | null) => void }) {
   return (
-    <label className="flex flex-col gap-1 text-[15px]">
+    <label className="flex min-w-0 flex-col gap-1 text-[15px]">
       <span className="text-ink-2">{label}</span>
       <input
         type="file"
         accept=".xlsx,.xlsm"
         onChange={(e) => onChange(e.target.files?.[0] ?? null)}
-        className="min-h-11 rounded-[4px] border border-field bg-white px-2 py-1.5 text-[15px] file:mr-3 file:min-h-8 file:rounded-[4px] file:border file:border-field file:bg-head file:px-3 file:text-[15px] file:text-ink"
+        className="min-h-11 w-full min-w-0 rounded-lg border border-field bg-white px-2 py-1.5 text-[15px] file:mr-3 file:min-h-8 file:rounded-lg file:border file:border-field file:bg-head file:px-3 file:text-[15px] file:text-ink"
       />
       {file && <span className="truncate text-[14px] text-muted">{file.name}</span>}
     </label>
@@ -175,7 +179,7 @@ function Notes({ plan }: { plan: ImportPlan }) {
   ].filter(Boolean) as string[];
   if (!notes.length) return null;
   return (
-    <ul className="list-disc space-y-1 rounded-[4px] border border-warn-line bg-warn-50 py-3 pl-8 pr-4 text-[15px] text-warn-800">
+    <ul className="list-disc space-y-1 rounded-lg border border-warn-line bg-warn-50 py-3 pl-8 pr-4 text-[15px] text-warn-800">
       {notes.map((n) => (
         <li key={n}>{n}</li>
       ))}
@@ -229,7 +233,7 @@ function SiteRow({
           <ul className="mt-2 space-y-1 text-[15px]">
             {site.issues.map((i, idx) => (
               <li key={idx} className="flex gap-2">
-                <span className="shrink-0 rounded-[4px] border border-line bg-head px-1.5 text-[13px] leading-5 text-ink-2">{ISSUE_LABEL[i.kind]}</span>
+                <span className="shrink-0 rounded-lg border border-line bg-head px-1.5 text-[13px] leading-5 text-ink-2">{ISSUE_LABEL[i.kind]}</span>
                 <span className="text-muted">
                   {i.sheet} 第 {i.row} 列
                 </span>

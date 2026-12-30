@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { SITE_COOKIE } from "@/lib/data/pick-site";
 import { CollapseButton } from "./app-shell";
+import { startNavBusy } from "./busy";
 import { usePersistedToggle } from "./use-persisted-toggle";
 
 // 收購點選單（公糧、週報表、收款單共用），像 Excel 底下的工作表分頁。
-// 電腦版：左邊一欄、可以搜尋；手機版：會換行的分頁，不用左右滑就看得到全部收購點。
+// 電腦版：左邊一欄、可以搜尋；平板：會換行的分頁；手機：一個下拉選單，不佔版面。
 
 export interface SiteLink {
   id: number;
@@ -37,6 +39,7 @@ export function SitePicker({
   canManage: boolean;
   children: ReactNode;
 }) {
+  const router = useRouter();
   const [query, setQuery] = useState("");
   // 自己加減的筆數；伺服器送來新的筆數（換頁、換收購點）時歸零
   const [delta, setDelta] = useState<Record<number, number>>({});
@@ -79,7 +82,7 @@ export function SitePicker({
       )}
       <nav
         aria-label="收購點"
-        className={`no-print hidden w-[204px] shrink-0 flex-col gap-2 border-r border-line bg-panel px-2 py-4 ${collapsed ? "" : "lg:flex"}`}
+        className={`no-print hidden w-[204px] shrink-0 flex-col gap-2 border-r border-line-soft bg-white px-2.5 py-4 ${collapsed ? "" : "lg:flex"}`}
       >
         <div className="flex items-center gap-1">
           <span className="flex-1 px-1 text-[14px] font-bold text-ink-2">收購點</span>
@@ -92,10 +95,10 @@ export function SitePicker({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="找收購點"
-            className="min-h-11 rounded-[4px] border border-field bg-white px-2.5 text-[15px] text-ink placeholder:text-ghost focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/30"
+            className="min-h-11 rounded-lg border border-field bg-white px-2.5 text-[15px] text-ink placeholder:text-ghost focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/30"
           />
         </label>
-        <ul className="flex flex-col border-y border-line-soft">
+        <ul className="flex flex-col gap-0.5">
           {shown.map((s) => {
             const active = s.id === activeId;
             return (
@@ -103,8 +106,8 @@ export function SitePicker({
                 <Link
                   href={href(s.id)}
                   aria-current={active ? "page" : undefined}
-                  className={`flex min-h-11 items-center gap-2 border-b border-line-soft px-2.5 text-[15px] ${
-                    active ? "bg-white font-bold text-brand-700 outline outline-1 -outline-offset-1 outline-brand-600" : "text-ink-2 hover:bg-white"
+                  className={`flex min-h-11 items-center gap-2 rounded-lg px-3 text-[16px] ${
+                    active ? "bg-brand-100 font-bold text-brand-700" : "text-ink-2 hover:bg-head"
                   }`}
                 >
                   <span className="min-w-0 flex-1 truncate">{s.label}</span>
@@ -118,17 +121,35 @@ export function SitePicker({
         </ul>
         {canManage && (
           <div className="mt-1 flex flex-col text-[15px]">
-            <Link href="/settings/sites?new=1" className="flex min-h-11 items-center rounded-[4px] px-2.5 font-bold text-brand-600 hover:bg-white">
+            <Link href="/settings/sites?new=1" className="flex min-h-11 items-center rounded-lg px-2.5 font-bold text-brand-600 hover:bg-white">
               ＋ 新增收購點
             </Link>
-            <Link href="/settings/sites" className="flex min-h-11 items-center rounded-[4px] px-2.5 text-ink-2 hover:bg-white">
+            <Link href="/settings/sites" className="flex min-h-11 items-center rounded-lg px-2.5 text-ink-2 hover:bg-white">
               管理收購點…
             </Link>
           </div>
         )}
       </nav>
 
-      <nav aria-label="收購點" className="no-print mb-4 lg:hidden">
+      <label className="no-print mb-4 flex items-center gap-3 text-[15px] text-ink-2 md:hidden">
+        <span className="shrink-0 font-bold">收購點</span>
+        <select
+          value={activeId}
+          onChange={(e) => {
+            startNavBusy();
+            router.push(href(Number(e.target.value)));
+          }}
+          className="min-h-12 min-w-0 flex-1 rounded-lg border border-field bg-white px-3 text-[17px] font-bold text-ink focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/30"
+        >
+          {sites.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.label}（{countOf(s)} 筆）{s.warn ? "・有待補" : ""}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <nav aria-label="收購點" className="no-print mb-4 hidden md:block lg:hidden">
         <ul className="flex flex-wrap gap-1.5">
           {sites.map((s) => {
             const active = s.id === activeId;
@@ -137,7 +158,7 @@ export function SitePicker({
                 <Link
                   href={href(s.id)}
                   aria-current={active ? "page" : undefined}
-                  className={`flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-[4px] border px-3 text-[15px] ${
+                  className={`flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-[15px] ${
                     active ? "border-brand-600 bg-brand-600 font-bold text-white" : "border-field bg-white text-ink-2"
                   }`}
                 >

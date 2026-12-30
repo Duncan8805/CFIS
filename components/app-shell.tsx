@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { logout } from "@/app/actions/auth";
 import { MOBILE_TAB_COUNT, MORE_ICON, navItemsFor, isActive } from "./nav-items";
+import { NavBusy } from "./busy";
 import { clearPageCache } from "./clear-page-cache";
 import { DbWarmup } from "./db-warmup";
 import { OfflineBanner } from "./offline-banner";
@@ -41,7 +42,7 @@ export function CollapseButton({ collapsed, onClick, label }: { collapsed: boole
       aria-expanded={!collapsed}
       aria-label={`${collapsed ? "展開" : "收合"}${label}`}
       title={`${collapsed ? "展開" : "收合"}${label}`}
-      className="flex size-11 shrink-0 items-center justify-center rounded-[4px] text-muted hover:bg-head hover:text-ink"
+      className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-head hover:text-ink"
     >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="size-5" aria-hidden="true">
         <path d={collapsed ? "M13 6l6 6-6 6M5 6l6 6-6 6" : "M11 6l-6 6 6 6M19 6l-6 6 6 6"} />
@@ -80,15 +81,23 @@ export function AppShell({
   );
 
   useEffect(() => setMoreOpen(false), [pathname]);
+  // 「更多」選單：按 Esc 也能關
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMoreOpen(false);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [moreOpen]);
 
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="no-print hidden flex-wrap items-stretch gap-x-6 bg-chrome px-5 text-chrome-ink md:flex">
         <div className="flex items-center gap-3 py-2.5">
-          <span className="whitespace-nowrap text-base font-bold">長富整合平台</span>
+          <img src="/icons/icon-192.png" alt="" className="size-9 rounded-lg ring-1 ring-white/25" />
+          <span className="whitespace-nowrap text-[18px] font-bold">長富整合平台</span>
           {switcher("chrome")}
         </div>
-        <nav aria-label="主選單" className="flex min-w-0 flex-[1_1_420px] flex-wrap items-end gap-0.5 pt-1.5">
+        <nav aria-label="主選單" className="flex min-w-0 flex-[1_1_420px] flex-wrap items-stretch gap-1">
           {navItems.map((item) => {
             const active = isActive(pathname, item.href);
             return (
@@ -96,8 +105,8 @@ export function AppShell({
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-11 items-center rounded-t-[4px] px-4 text-[16px] ${
-                  active ? "bg-paper font-bold text-ink" : "text-chrome-muted hover:bg-white/10 hover:text-chrome-ink"
+                className={`flex min-h-12 items-center border-y-[3px] border-transparent px-3.5 text-[17px] ${
+                  active ? "border-b-gold font-bold text-white" : "text-chrome-muted hover:text-white"
                 }`}
               >
                 {item.label}
@@ -109,7 +118,7 @@ export function AppShell({
           <span className="max-w-40 truncate text-[15px] text-chrome-muted" title={user.role === "admin" ? "管理員" : "一般使用者"}>
             {user.displayName}
           </span>
-          <LogoutButton className="min-h-11 rounded-[4px] px-3 text-[15px] text-chrome-ink underline-offset-4 hover:bg-white/10 hover:underline" />
+          <LogoutButton className="min-h-11 rounded-lg px-3 text-[15px] text-chrome-ink underline-offset-4 hover:bg-white/10 hover:underline" />
         </div>
       </header>
 
@@ -121,6 +130,9 @@ export function AppShell({
       {current && latest && (isPast || current.closed) && <PastPeriodBanner current={current} latest={latest} />}
       <OfflineBanner />
       <DbWarmup />
+      <Suspense>
+        <NavBusy />
+      </Suspense>
       <main className="min-w-0 flex-1 px-4 pb-24 pt-4 md:px-7 md:pb-8 md:pt-6 print:p-0">{children}</main>
 
       <nav
@@ -178,7 +190,7 @@ export function AppShell({
             </nav>
             <div className="flex items-center gap-2 px-4 py-2 text-[15px]">
               <span className="min-w-0 flex-1 truncate text-muted">{user.displayName}</span>
-              <LogoutButton className="min-h-11 rounded-[4px] border border-field px-4 text-[15px] text-ink" />
+              <LogoutButton className="min-h-11 rounded-lg border border-field px-4 text-[15px] text-ink" />
             </div>
           </div>
         </div>

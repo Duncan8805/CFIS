@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { BusyLabel, Spinner } from "@/components/busy";
 import { SAVE_FAILED_MESSAGE } from "@/components/use-record-saver";
 import { DISCARD_CONFIRM, useUnsavedGuard } from "@/components/use-unsaved-guard";
 import { calcGrain } from "@/lib/calc";
@@ -40,7 +41,7 @@ export function GrainCards({
 
   return (
     <>
-      <ul className="flex flex-col overflow-hidden rounded-[4px] border border-line bg-white">
+      <ul className="flex flex-col overflow-hidden rounded-xl border border-line bg-white">
         {rows.map((row, i) => (
           <li key={row.record.id} className="border-b border-line-soft last:border-b-0">
             <button
@@ -52,7 +53,7 @@ export function GrainCards({
                 <span className="tabular text-[13px] text-muted">{i + 1}</span>
                 <span className="whitespace-nowrap text-lg font-bold">{row.record.name || "（沒有姓名）"}</span>
                 {row.record.fileNo && <span className="tabular text-[14px] font-medium text-brand-700">{row.record.fileNo}</span>}
-                {row.saving && <span className="size-2 animate-pulse rounded-full bg-brand-500" aria-label="儲存中" />}
+                {row.saving && <Spinner className="size-3.5 self-center text-brand-600" />}
                 {row.record.kg !== null && (
                   <span className="ml-auto whitespace-nowrap text-[15px] text-ink-2"><span className="tabular">{fmt(row.record.kg)}</span> 公斤</span>
                 )}
@@ -83,7 +84,7 @@ export function GrainCards({
           if (created) setEditingId(created.id);
         }}
         disabled={adding}
-        className="mt-3 min-h-12 w-full rounded-[4px] border border-dashed border-brand-600 bg-white text-[17px] font-bold text-brand-700 disabled:opacity-60"
+        className="mt-3 min-h-12 w-full rounded-lg border border-dashed border-brand-600 bg-white text-[17px] font-bold text-brand-700 disabled:opacity-60"
       >
         {adding ? "新增中…" : "＋ 新增一筆"}
       </button>
@@ -107,7 +108,7 @@ export function GrainCards({
 const FIELDS: EditableField[] = ["fileNo", "name", "phone", "plan", "guide", "fen", "deposit", "collect", "code", "address"];
 
 const inputBase =
-  "tabular w-full rounded-[4px] border border-field bg-white px-3 text-ink placeholder:text-ghost focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/30";
+  "tabular w-full rounded-lg border border-field bg-white px-3 text-ink placeholder:text-ghost focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/30";
 
 function EditSheet({
   row,
@@ -198,13 +199,13 @@ function EditSheet({
         }}
         className="pb-safe flex max-h-[92dvh] flex-col gap-3.5 overflow-y-auto rounded-t-[4px] border-t border-line bg-white px-4 pb-5 pt-2.5"
       >
-        <div className="h-[5px] w-10 self-center rounded-[4px] bg-field" />
+        <div className="h-[5px] w-10 self-center rounded-lg bg-field" />
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">
-            <div className="text-[14px] text-muted">{row.record.name ? "編輯・照核定通知單輸入" : "新增一筆・照核定通知單輸入"}</div>
+            <div className="text-[14px] text-muted">{row.record.name ? "編輯" : "新增一筆"}</div>
             <h2 className="truncate text-[22px] font-bold">{draft.name || "（還沒有姓名）"}</h2>
           </div>
-          <button type="button" onClick={requestClose} className="min-h-12 rounded-[4px] border border-field px-4 text-[17px] text-ink">
+          <button type="button" onClick={requestClose} className="min-h-12 rounded-lg border border-field px-4 text-[17px] text-ink">
             取消
           </button>
         </div>
@@ -219,16 +220,16 @@ function EditSheet({
           {field("guide", "輔導收購", { mode: "numeric", big: true })}
           <div className="flex flex-col gap-1 text-[15px] text-ink-2">
             公斤（自動）
-            <div className="tabular flex h-[52px] items-center justify-end rounded-[4px] border border-line bg-calc px-3 text-xl font-bold text-ink">
+            <div className="tabular flex h-[52px] items-center justify-end rounded-lg border border-line bg-calc px-3 text-xl font-bold text-ink">
               {fmt(live.kg) || "—"}
             </div>
           </div>
           {field("fen", "分（核定面積）", { mode: "decimal", big: true })}
           {field("deposit", "入簿", { mode: "numeric", big: true, placeholder: "農會撥款後再填" })}
-          {field("collect", "扣（有扣才填，填了就不算收）", { placeholder: "沒有扣就空白" })}
+          {field("collect", "扣", { placeholder: "沒有扣就空白" })}
         </div>
 
-        <section aria-label="即時計算" className="tabular flex flex-col gap-2 rounded-[4px] border border-line bg-calc px-3.5 py-3">
+        <section aria-label="即時計算" className="tabular flex flex-col gap-2 rounded-lg border border-line bg-calc px-3.5 py-3">
           <div className="flex justify-between text-[15px] text-ink-2">
             <span>
               利 {fmt(c.interest)} − 運費 {fmt(c.freight)}
@@ -245,7 +246,6 @@ function EditSheet({
               {c.collectText ? `收：${c.collectText}` : live.deposit === null ? "收：填入簿後計算" : `收 ${fmt(c.collect)}`}
             </span>
           </div>
-          <div className="font-sans text-[14px] text-muted">邊打邊算，跟 Excel 同一套公式</div>
         </section>
 
         <details className="text-[15px] text-ink-2" open={!!(initial.code || initial.address)}>
@@ -257,20 +257,20 @@ function EditSheet({
         </details>
 
         {error && (
-          <p role="alert" className="rounded-[4px] border border-red-700 bg-red-50 px-3 py-2 text-[16px] text-red-800">
+          <p role="alert" className="rounded-lg border border-red-700 bg-red-50 px-3 py-2 text-[16px] text-red-800">
             {error}
           </p>
         )}
         <div className="flex gap-2.5">
-          <button type="button" onClick={onDelete} className="h-[52px] rounded-[4px] border border-red-300 bg-white px-4 text-[17px] font-medium text-red-700">
+          <button type="button" onClick={onDelete} className="h-[52px] rounded-lg border border-red-300 bg-white px-4 text-[17px] font-medium text-red-700">
             刪除
           </button>
           <button
             type="submit"
             disabled={busy}
-            className="h-[52px] flex-1 rounded-[4px] bg-brand-600 text-[17px] font-bold text-white disabled:opacity-50"
+            className="h-[52px] flex-1 rounded-lg bg-brand-600 text-[17px] font-bold text-white disabled:opacity-50"
           >
-            {busy ? "儲存中…" : "儲存"}
+            <BusyLabel busy={busy} busyText="儲存中…">儲存</BusyLabel>
           </button>
         </div>
       </form>

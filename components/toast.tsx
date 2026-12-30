@@ -39,7 +39,7 @@ export function Toast({
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
-      className={`fixed inset-x-4 bottom-20 z-50 mx-auto flex max-w-md items-center gap-3 rounded-[4px] px-4 py-3 text-[15px] text-white shadow-[0_4px_12px_rgba(30,38,51,0.25)] print:hidden md:bottom-6 ${
+      className={`fixed inset-x-4 bottom-20 z-50 mx-auto flex max-w-md items-center gap-3 rounded-lg px-4 py-3 text-[15px] text-white shadow-[0_4px_12px_rgba(30,38,51,0.25)] print:hidden md:bottom-6 ${
         tone === "error" ? "bg-red-700" : "bg-brand-700"
       }`}
     >
@@ -48,7 +48,7 @@ export function Toast({
         <button
           type="button"
           onClick={onClose}
-          className="min-h-11 min-w-11 shrink-0 rounded-[4px] border border-white px-3 font-bold text-white hover:bg-white/10"
+          className="min-h-11 min-w-11 shrink-0 rounded-lg border border-white px-3 font-bold text-white hover:bg-white/10"
         >
           知道了
         </button>

@@ -71,7 +71,6 @@ export default async function ReceiptsPage({ searchParams }: { searchParams: Pro
           eyebrow="收款單"
           title={site.name}
           context={`${periodLabel(period)}・收購點：${site.name}`}
-          description="A4 一頁 6 張，跟原本的收款單產生器同一個版面"
         />
       </div>
       <ReceiptsClient key={`${period.id}-${site.id}`} siteName={site.name} receipts={receipts} accounts={accounts} />

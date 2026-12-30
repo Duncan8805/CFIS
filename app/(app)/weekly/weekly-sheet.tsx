@@ -156,12 +156,12 @@ export function WeeklySheet({
                 隨機產生水分
               </button>
               {randomOpen && (
-                <div className="absolute right-0 z-20 mt-1 w-72 rounded-[4px] border border-field bg-white p-1 text-ink shadow-[0_4px_12px_rgba(30,38,51,0.18)]">
+                <div className="absolute right-0 z-20 mt-1 w-72 rounded-lg border border-field bg-white p-1 text-ink shadow-[0_4px_12px_rgba(30,38,51,0.18)]">
                   <button
                     type="button"
                     onClick={() => fillRandom(emptyMoisture)}
                     disabled={!emptyMoisture.length}
-                    className="block min-h-11 w-full rounded-[4px] px-3 text-left text-[15px] hover:bg-brand-50 disabled:opacity-40"
+                    className="block min-h-11 w-full rounded-lg px-3 text-left text-[15px] hover:bg-brand-50 disabled:opacity-40"
                   >
                     只填還沒有水分的（{emptyMoisture.length} 筆）
                   </button>
@@ -170,13 +170,10 @@ export function WeeklySheet({
                     onClick={() => {
                       if (confirm(`全部 ${rows.length} 筆的水分都會重新產生，原本的水分會被取代。確定嗎？`)) fillRandom(rows);
                     }}
-                    className="block min-h-11 w-full rounded-[4px] px-3 text-left text-[15px] hover:bg-brand-50"
+                    className="block min-h-11 w-full rounded-lg px-3 text-left text-[15px] hover:bg-brand-50"
                   >
                     全部重新產生（{rows.length} 筆）
                   </button>
-                  <p className="border-t border-line-soft px-3 pb-1 pt-2 text-[14px] text-muted">
-                    24–30，以 26、27 最多；2 筆以上保證至少一個 30（跟原本的巨集一樣）
-                  </p>
                 </div>
               )}
             </div>
@@ -192,7 +189,7 @@ export function WeeklySheet({
         </div>
 
         {rows.length === 0 ? (
-          <p className="rounded-[4px] border border-dashed border-field bg-white p-6 text-center text-[15px] text-muted">
+          <p className="rounded-lg border border-dashed border-field bg-white p-6 text-center text-[15px] text-muted">
             這個收購點還沒有資料。到「公糧」新增，或從「設定 → 匯入 Excel」匯入，週報表就會出現。
           </p>
         ) : (
@@ -200,7 +197,12 @@ export function WeeklySheet({
             <SaveStatus
               saving={saving.size > 0 || fillingRandom}
               failed={failedCells.count}
-              hint="方向鍵移動・Enter 往下・離開格子自動儲存"
+              hint={
+                <>
+                  <span>方向鍵移動，Enter 往下，離開格子自動儲存。</span>
+                  <span>日期可以打 6/28 或 0628。橘色字是跟收購點預設不同的內容。</span>
+                </>
+              }
             />
             <div className="hidden md:block">
               <WeeklyGrid rows={wrows} save={save} />

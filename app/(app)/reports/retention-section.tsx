@@ -1,3 +1,4 @@
+import { InfoTip } from "@/components/info-tip";
 import type { FarmerSummary, Retention } from "@/lib/calc/retention";
 
 const fmt = (n: number, digits = 0) => n.toLocaleString("zh-TW", { minimumFractionDigits: digits, maximumFractionDigits: digits });
@@ -7,13 +8,11 @@ const SHOWN = 10;
 
 function FarmerList({
   title,
-  note,
   farmers,
   siteName,
   unit,
 }: {
   title: string;
-  note: string;
   farmers: FarmerSummary[];
   siteName: (id: number) => string;
   unit: string;
@@ -31,7 +30,6 @@ function FarmerList({
       <h3 className="font-bold">
         {title}（{fmt(farmers.length)} 位）
       </h3>
-      <p className="text-[13px] text-muted">{note}</p>
       <table className="tabular mt-1 w-full text-[15px]">
         <thead>
           <tr className="border-b border-line text-left text-[14px] text-ink-2">
@@ -93,12 +91,17 @@ export function RetentionSection({
     <>
       <h2 id="retention-h" className="text-[16px] font-bold">
         農民留存
+        <InfoTip>
+          <span>
+            {previous}有繳穀的農民，{current}有沒有回來。換收購點繳也算回來。
+          </span>
+          {inProgress && data.churned.length > 0 && <span>{current}還在進行中，還沒打進系統的農民會先列在「沒來」。</span>}
+          {data.pending.length > 0 && <span>有 {fmt(data.pending.length)} 位在名單上、但公斤還沒填，先不算回來也不算沒來。</span>}
+          {data.byNameCount > 0 && <span>有 {fmt(data.byNameCount)} 位沒有檔號，只能用姓名比對。</span>}
+        </InfoTip>
       </h2>
-      <p className="text-[13px] text-muted">
-        {previous}有繳穀的農民，{current}有沒有回來。同一位農民用名冊的檔號認，換收購點繳也算回來。
-      </p>
 
-      <div className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-[4px] border border-line bg-line-soft lg:grid-cols-4">
+      <div className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line-soft lg:grid-cols-4">
         {kpis.map((k) => (
           <div key={k.label} className="flex min-w-0 flex-col gap-0.5 bg-white px-4 py-3">
             <span className="truncate text-[14px] text-muted">{k.label}</span>
@@ -108,24 +111,6 @@ export function RetentionSection({
             <span className="text-[13px] text-muted">{k.sub}</span>
           </div>
         ))}
-      </div>
-
-      <div className="mt-3 flex flex-col gap-1 text-[14px] text-ink-2">
-        {data.pending.length > 0 && (
-          <span>
-            另外有 {fmt(data.pending.length)} 位在這一期的名單上、但公斤還沒填，先不算回來也不算沒來。填完之後留存率會再變。
-          </span>
-        )}
-        {inProgress && data.churned.length > 0 && (
-          <span className="text-warn-700">
-            {current}還在進行中：還沒打進系統的農民也會先列在「沒來」，等資料打完再看比較準。
-          </span>
-        )}
-        {data.byNameCount > 0 && (
-          <span>
-            有 {fmt(data.byNameCount)} 位沒有檔號，只能用姓名比對；兩期的姓名寫法不同時，會被算成一位沒來、一位新來。到「農民」補上檔號會更準。
-          </span>
-        )}
       </div>
 
       {data.bySite.length > 1 && (
@@ -160,14 +145,12 @@ export function RetentionSection({
       <div className="mt-4 grid gap-5 lg:grid-cols-2">
         <FarmerList
           title="沒來的農民"
-          note={`照${previous}的公斤由大到小；量大的值得先問一聲`}
           farmers={data.churned}
           siteName={siteName}
           unit="上一期公斤"
         />
         <FarmerList
           title="新來的農民"
-          note={`${previous}沒有、${current}有繳穀`}
           farmers={data.joined}
           siteName={siteName}
           unit="這一期公斤"

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
+import { BusyLabel } from "@/components/busy";
 import {
   createGrainRecord,
   deleteGrainRecord,
@@ -298,14 +299,14 @@ export function GrainSheet({
         eyebrow="公糧"
         title={site.name}
         context={context}
-        description={
+        info={
           site.roundingMode === "none"
             ? "這個收購點的利、運費不捨去（保留小數）"
             : undefined
         }
         actions={
           <>
-            <label className="flex min-h-11 min-w-0 items-center gap-2 rounded-[4px] border border-field bg-white px-3 text-muted focus-within:border-brand-600 focus-within:ring-2 focus-within:ring-brand-600/30 sm:min-w-64">
+            <label className="flex min-h-11 min-w-0 items-center gap-2 rounded-lg border border-field bg-white px-3 text-muted focus-within:border-brand-600 focus-within:ring-2 focus-within:ring-brand-600/30 sm:min-w-64">
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -336,7 +337,7 @@ export function GrainSheet({
               onClick={() => window.print()}
               disabled={!rows.some((r) => r.record.name.trim())}
               title="A4 橫印，每 26 筆一頁，每頁有本頁小計"
-              className={`${buttonClass.secondary} hidden md:inline-flex`}
+              className={`${buttonClass.secondary} max-md:hidden`}
             >
               列印
             </button>
@@ -344,9 +345,9 @@ export function GrainSheet({
               type="button"
               onClick={add}
               disabled={adding}
-              className={`${buttonClass.primary} hidden md:inline-flex`}
+              className={`${buttonClass.primary} max-md:hidden`}
             >
-              {adding ? "新增中…" : "＋ 新增一筆"}
+              <BusyLabel busy={adding} busyText="新增中…">＋ 新增一筆</BusyLabel>
             </button>
           </>
         }
@@ -354,7 +355,7 @@ export function GrainSheet({
 
       <section
         aria-label="合計"
-        className="mb-3 grid grid-cols-3 gap-px overflow-hidden rounded-[4px] border border-line bg-line-soft xl:grid-cols-6"
+        className="mb-3 grid grid-cols-2 gap-px md:grid-cols-3 overflow-hidden rounded-xl border border-line bg-line-soft xl:grid-cols-6"
       >
         {totals.map((t) => (
           <div
@@ -363,7 +364,7 @@ export function GrainSheet({
           >
             <div className="text-[13px] text-muted">{t.label}</div>
             <div
-              className={`tabular truncate text-[17px] font-semibold md:text-xl ${t.brand ? "text-brand-700" : t.muted ? "text-ink-2" : "text-ink"}`}
+              className={`tabular text-[17px] font-semibold md:text-xl ${t.brand ? "text-brand-700" : t.muted ? "text-ink-2" : "text-ink"}`}
             >
               {t.value}
             </div>
@@ -398,7 +399,12 @@ export function GrainSheet({
       <SaveStatus
         saving={saving.size > 0 || adding}
         failed={failedCells.count}
-        hint="方向鍵移動・Enter 往下・Esc 取消・離開格子自動儲存"
+        hint={
+          <>
+            <span>方向鍵移動，Enter 往下，Esc 取消，離開格子自動儲存。</span>
+            <span>公斤 = 計畫 + 輔導，收 = 入簿 − 先付；有填「扣」的不算收。</span>
+          </>
+        }
       />
 
       <FailedCellsContext.Provider value={failedCells.report}>
@@ -413,13 +419,6 @@ export function GrainSheet({
             focusId={focusId}
             onFocused={() => setFocusId(null)}
           />
-          <footer className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[14px] text-muted">
-            <span>紅框是沒存到的格子：改好後按 Enter 再存一次，或按 Esc 恢復原本的值</span>
-            <span>
-              公斤＝計畫＋輔導；從舊 Excel
-              匯入的資料只有公斤，補上兩欄後公斤會改成自動加總
-            </span>
-          </footer>
         </div>
         <div className="md:hidden">
           <GrainCards

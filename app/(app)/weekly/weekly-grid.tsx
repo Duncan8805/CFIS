@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment } from "react";
+import { Spinner } from "@/components/busy";
 import { GridCell } from "@/components/grid-cell";
 import { ROWS_PER_PAGE } from "@/lib/calc";
 import { weeklyFieldText, type WeeklyField } from "@/lib/weekly/fields";
@@ -61,7 +62,7 @@ export function WeeklyGrid({ rows, save }: { rows: WRow[]; save: WeeklySaveFn })
 
   return (
     // 表格自己上下左右捲動，標頭固定在上面：往下滑也看得到每一欄要填什麼
-    <div className="max-h-[calc(100dvh-4.5rem)] overflow-auto scroll-pt-14 rounded-[4px] border border-line bg-white">
+    <div className="max-h-[calc(100dvh-4.5rem)] overflow-auto scroll-pt-14 rounded-xl border border-line bg-white">
       <table data-grid={GRID_ID} className="w-full min-w-[1040px] border-collapse text-[15px]">
         <thead className="sticky top-0 z-10 bg-head text-[15px] shadow-[0_2px_0_var(--color-line)]">
           <tr className="border-b-2 border-line">
@@ -87,7 +88,7 @@ export function WeeklyGrid({ rows, save }: { rows: WRow[]; save: WeeklySaveFn })
               <Fragment key={r.row.entryId}>
                 <tr className="hover:bg-brand-50/40">
                   <td className="tabular border border-line-soft bg-panel px-1 text-center text-[13px] text-muted">
-                    {r.saving ? <span className="inline-block size-2 animate-pulse rounded-full bg-brand-500" title="儲存中" /> : i + 1}
+                    {r.saving ? <Spinner className="size-3.5 align-middle text-brand-600" /> : i + 1}
                   </td>
                   {columns.map((c) =>
                     c.kind === "info" ? (
@@ -131,9 +132,6 @@ export function WeeklyGrid({ rows, save }: { rows: WRow[]; save: WeeklySaveFn })
           )}
         </tbody>
       </table>
-      <p className="border-t border-line px-3 py-2.5 text-[14px] leading-relaxed text-muted">
-        日期可以打 6/28 或 0628・橘色字是跟收購點預設不同的內容・方向鍵移動、Enter 往下、離開格子自動儲存・紅框是沒存到的格子：改好後按 Enter 再存一次，或按 Esc 恢復原本的值
-      </p>
     </div>
   );
 }
