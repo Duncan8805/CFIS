@@ -80,8 +80,8 @@ export const farmers = mysqlTable(
   "farmers",
   {
     id: id(),
-    /** 檔號：1 個英文字母加 8 位數字（例：Q11101404），跟身分證一樣每人一個；還沒填時為空 */
-    fileNo: varchar("file_no", { length: 9 }),
+    /** 檔號：1 個英文字母，後面接 8 或 9 碼英文或數字（例：Q11101404），跟身分證一樣每人一個；還沒填時為空 */
+    fileNo: varchar("file_no", { length: 10 }),
     name: varchar("name", { length: 32 }).notNull(),
     phone: varchar("phone", { length: 100 }),
     address: varchar("address", { length: 200 }),
@@ -107,7 +107,7 @@ export const grainRecords = mysqlTable(
     /** 編號 */
     code: varchar("code", { length: 20 }),
     /** 檔號（同農民名冊）；紀錄上另存一份，過去期別保留當時的值 */
-    fileNo: varchar("file_no", { length: 9 }),
+    fileNo: varchar("file_no", { length: 10 }),
     name: varchar("name", { length: 32 }).notNull(),
     phone: varchar("phone", { length: 100 }),
     address: varchar("address", { length: 200 }),

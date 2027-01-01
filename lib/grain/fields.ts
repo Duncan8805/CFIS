@@ -62,8 +62,8 @@ export const FIELD_LABEL: Record<EditableField, string> = {
 
 const MAX_LEN: Partial<Record<EditableField, number>> = { code: 20, name: 32, phone: 100, address: 200, collect: 20 };
 
-/** 檔號：1 個英文字母加 8 位數字，例如 Q11101404 */
-export const FILE_NO_PATTERN = /^[A-Z]\d{8}$/;
+/** 檔號：1 個英文字母，後面接 8 或 9 碼英文或數字，例如 Q11101404、Q020000AN */
+export const FILE_NO_PATTERN = /^[A-Z][0-9A-Z]{8,9}$/;
 
 export type ParseResult = { ok: true; patch: GrainPatch } | { ok: false; error: string };
 
@@ -84,7 +84,7 @@ export function parseField(field: EditableField, raw: string): ParseResult {
   switch (field) {
     case "fileNo": {
       const v = toHalfWidth(text).replace(/\s/g, "").toUpperCase();
-      if (v && !FILE_NO_PATTERN.test(v)) return { ok: false, error: "檔號是 1 個英文字母加 8 位數字，例如 Q11101404" };
+      if (v && !FILE_NO_PATTERN.test(v)) return { ok: false, error: "檔號是 1 個英文字母，後面接 8 或 9 碼英文或數字，例如 Q11101404" };
       return { ok: true, patch: { fileNo: v || null } };
     }
     case "code":

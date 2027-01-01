@@ -21,7 +21,7 @@ const FarmerSchema = z.object({
   fileNo: z
     .string()
     .transform((s) => toHalfWidth(s).replace(/\s/g, "").toUpperCase())
-    .refine((s) => s === "" || FILE_NO_PATTERN.test(s), "檔號是 1 個英文字母加 8 位數字，例如 Q11101404")
+    .refine((s) => s === "" || FILE_NO_PATTERN.test(s), "檔號是 1 個英文字母，後面接 8 或 9 碼英文或數字，例如 Q11101404")
     .transform((s) => s || null),
   name: z.string().trim().min(1, "請填姓名").max(32),
   // 全形數字轉半形，跟公糧那邊存的一致

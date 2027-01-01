@@ -19,7 +19,7 @@ export const NoticeSchema = z.object({
   period: text,
   name: text,
   address: text,
-  /** 檔號：1 個英文字母加 8 位數字 */
+  /** 檔號是 1 個英文字母，後面接 8 或 9 碼英文或數字 */
   fileNo: text,
   /** 預定清冊編號 */
   rosterNo: text,
@@ -50,6 +50,7 @@ export const NOTICE_PROMPT = `這是一張台灣「農民申報種稻面積核�
 - 看不清楚、被遮住、不確定的欄位回 null，不要猜。看不清楚的地方簡短寫進 unclear（例如「檔號被橡皮筋壓到」）。
 - 數字照單子上的寫法，去掉千分位逗號。核定面積保留 4 位小數。
 - planKg、guideKg 是「計畫收購」「輔導收購」那兩列「稉」那一欄的公斤。秈、糯兩欄的計畫＋輔導加總放 otherVarietyKg。
+- fileNo 只填「檔號」欄的字。身分證號、農民證號不是檔號，不要拿來填；沒有檔號就回 null。
 - 如果照片不是核定通知單，isNotice 回 false，其他欄位回 null。`;
 
 export type Severity = "error" | "warn";
@@ -103,7 +104,9 @@ export function checkPatch(patch: GrainPatch, perHa: PerHa): Check[] {
   if (!patch.name?.trim()) checks.push({ severity: "error", message: "沒有姓名。" });
   if (!patch.fileNo) checks.push({ severity: "warn", message: "沒有檔號。" });
   else if (!FILE_NO_PATTERN.test(patch.fileNo)) {
-    checks.push({ severity: "error", message: `檔號「${patch.fileNo}」格式不對（要 1 個英文字母加 8 位數字）。` });
+    checks.push({ severity: "error", message: `檔號「${patch.fileNo}」格式不對。檔號是 1 個英文字母，後面接 8 或 9 碼英文或數字，例如 Q11101404。` });
+  } else if (patch.fileNo.length === 10) {
+    checks.push({ severity: "warn", message: "檔號是 10 碼，請確認不是身分證號。" });
   }
 
   const fen = patch.fen ?? null;

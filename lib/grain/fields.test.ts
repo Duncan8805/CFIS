@@ -17,11 +17,18 @@ describe("公糧欄位輸入", () => {
     expect(parseField("fen", "0.40125").ok).toBe(false);
   });
 
-  it("檔號：1 個英文字母加 8 位數字，小寫自動轉大寫", () => {
+  it("檔號：1 個英文字母加 8 或 9 碼英文或數字，小寫自動轉大寫", () => {
     expect(parseField("fileNo", "q11101404")).toEqual({ ok: true, patch: { fileNo: "Q11101404" } });
     expect(parseField("fileNo", "")).toEqual({ ok: true, patch: { fileNo: null } });
     expect(parseField("fileNo", "Q1110140").ok).toBe(false);
     expect(parseField("fileNo", "111101404").ok).toBe(false);
+    for (const good of ["Q020000AN", "Q100000001", "Q0200000AN"]) {
+      expect(parseField("fileNo", good)).toEqual({ ok: true, patch: { fileNo: good } });
+    }
+    expect(parseField("fileNo", "q020000an")).toEqual({ ok: true, patch: { fileNo: "Q020000AN" } });
+    for (const bad of ["Q020000A", "Q02000000AN", "Q020000-N", "Q020000中N", "1020000AN"]) {
+      expect(parseField("fileNo", bad).ok, bad).toBe(false);
+    }
   });
 
   it("收：只能填文字，清空恢復自動計算", () => {

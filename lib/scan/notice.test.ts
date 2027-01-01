@@ -57,6 +57,12 @@ describe("核定通知單辨識結果", () => {
     expect(checkPatch(r.patch, r.perHa)[0]).toMatchObject({ severity: "error" });
   });
 
+  it("10 碼檔號提醒確認不是身分證號，9 碼不提醒", () => {
+    const warn = { severity: "warn", message: "檔號是 10 碼，請確認不是身分證號。" };
+    expect(allChecks(sample({ fileNo: "Q100000001" }))).toContainEqual(warn);
+    expect(allChecks(sample({ fileNo: "Q020000AN" }))).not.toContainEqual(warn);
+  });
+
   it("單子上的每公頃數量跟這一期設定不同時提醒（可能是別期的單子）", () => {
     const { photoChecks } = reviewNotice(sample({ planKgPerHa: 2300, planKg: 1690 }), period);
     expect(photoChecks.some((c) => c.message.includes("是不是別一期的單子"))).toBe(true);

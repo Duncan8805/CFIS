@@ -36,6 +36,13 @@
       "when": 1794788035500,
       "tag": "0004_black_namora",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1798787167624,
+      "tag": "0005_living_cardiac",
+      "breakpoints": true
     }
   ]
 }
