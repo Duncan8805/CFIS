@@ -24,10 +24,13 @@ const fmt = (n: number | null) => (n === null ? "" : n.toLocaleString("zh-TW"));
 // 農民名冊：每位農民一筆，用檔號辨認。改電話等資料時，問要不要一起更新作業中那一期的紀錄。
 export function FarmersClient({
   farmers,
+  siteNames,
   periodLabel,
   latestLabel,
 }: {
   farmers: FarmerRow[];
+  /** 收購點篩選的選項，照設定的順序 */
+  siteNames: string[];
   /** 「本期」欄位用的期別（正在看的那一期） */
   periodLabel: string;
   /** 作業中的期別（改資料時一起更新的那一期） */
@@ -35,6 +38,8 @@ export function FarmersClient({
 }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
+  /** 只看這一期在這個收購點的農民；空字串是全部收購點 */
+  const [site, setSite] = useState("");
   const [limit, setLimit] = useState(PAGE);
   const [selected, setSelected] = useState<number | "new" | null>(null);
   // 右邊的編輯欄有改過還沒存：換一位農民前先問，免得打的字不見
@@ -47,21 +52,23 @@ export function FarmersClient({
   };
 
   const q = query.trim().toUpperCase();
+  // 按鈕上的人數跟著選的收購點變
+  const inSite = useMemo(() => (site ? farmers.filter((f) => f.sites.includes(site)) : farmers), [farmers, site]);
   const counts = {
-    all: farmers.length,
-    current: farmers.filter((f) => f.sites.length).length,
-    noFileNo: farmers.filter((f) => !f.fileNo).length,
+    all: inSite.length,
+    current: inSite.filter((f) => f.sites.length).length,
+    noFileNo: inSite.filter((f) => !f.fileNo).length,
   };
   const filtered = useMemo(
     () =>
-      farmers.filter(
+      inSite.filter(
         (f) =>
           (filter === "all" || (filter === "current" ? f.sites.length > 0 : !f.fileNo)) &&
           (!q || [f.fileNo, f.name, f.phone].some((v) => v && v.toUpperCase().includes(q))),
       ),
-    [farmers, filter, q],
+    [inSite, filter, q],
   );
-  useEffect(() => setLimit(PAGE), [filter, q]);
+  useEffect(() => setLimit(PAGE), [filter, q, site]);
   const farmer = typeof selected === "number" ? farmers.find((f) => f.id === selected) : undefined;
 
   const chip = (key: Filter, label: string) => (
@@ -88,7 +95,7 @@ export function FarmersClient({
         }
       />
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border border-field bg-white px-3 text-muted focus-within:border-brand-600 sm:max-w-sm">
+        <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border border-field bg-white px-3 text-muted focus-within:border-brand-600 sm:min-w-64 sm:max-w-sm">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} className="size-[18px] shrink-0" aria-hidden="true">
             <circle cx="11" cy="11" r="7" />
             <path d="m20 20-3.5-3.5" />
@@ -102,6 +109,21 @@ export function FarmersClient({
             className="min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-ghost"
           />
         </label>
+        <select
+          aria-label="收購點"
+          value={site}
+          onChange={(e) => setSite(e.target.value)}
+          className={`min-h-11 min-w-0 rounded-lg border px-3 text-[16px] max-sm:w-full ${
+            site ? "border-brand-600 bg-brand-50 font-bold text-brand-700" : "border-field bg-white text-ink"
+          }`}
+        >
+          <option value="">全部收購點</option>
+          {siteNames.map((name) => (
+            <option key={name} value={name}>
+              {name}（{farmers.filter((f) => f.sites.includes(name)).length} 位）
+            </option>
+          ))}
+        </select>
         <div role="group" aria-label="篩選" className="flex flex-wrap gap-2">
           {chip("all", "全部")}
           {chip("current", "本期有繳")}
