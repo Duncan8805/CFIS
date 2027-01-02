@@ -5,7 +5,7 @@ import { buttonClass, PageHeader } from "@/components/page-header";
 import { requireUser } from "@/lib/auth/session";
 import { getDb, schema } from "@/lib/db";
 import { getCalcSettings } from "@/lib/data/settings";
-import { getCurrentPeriod, listPeriods, periodLabel } from "@/lib/data/period";
+import { getCurrentPeriod, listPeriods, periodLabel, periodShort } from "@/lib/data/period";
 import { listSites } from "@/lib/data/sites";
 import { SettingsAccounts } from "./settings-accounts";
 import { SettingsCalc } from "./settings-calc";
@@ -107,16 +107,17 @@ export default async function SettingsPage() {
           {
             id: "calc",
             label: "計算參數",
-            content: <SettingsCalc periodId={period.id} settings={settings} periodLabel={periodLabel(period)} />,
+            content: <SettingsCalc key={period.id} periodId={period.id} settings={settings} periodLabel={periodLabel(period)} />,
           },
           {
             id: "periods",
-            label: "期別結案",
+            label: "期別",
             content: (
               <SettingsPeriods
                 periods={periods.map((p, i) => ({
                   id: p.id,
                   label: periodLabel(p),
+                  short: periodShort(p),
                   closed: !!p.closedAt,
                   latest: i === 0,
                   records: countByPeriod.get(p.id) ?? 0,

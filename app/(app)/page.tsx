@@ -87,7 +87,7 @@ export default async function Home() {
                 <dd className="text-[14px] text-chrome-muted">
                   {[
                     totals.depositMissing ? `${fmt(totals.depositMissing)} 筆入簿未填` : "",
-                    totals.collectText ? `${fmt(totals.collectText)} 筆寫「扣」` : "",
+                    totals.collectText ? `${fmt(totals.collectText)} 筆有扣` : "",
                   ]
                     .filter(Boolean)
                     .join("，")}
@@ -96,7 +96,7 @@ export default async function Home() {
             </dl>
             <div className="mt-5 flex flex-wrap gap-2">
               <Link href="/grain" className={buttonClass.gold}>
-                輸入公糧
+                {user.role === "viewer" ? "看公糧" : "輸入公糧"}
               </Link>
               {user.role === "admin" && (
                 <Link href="/import" className="inline-flex min-h-11 items-center rounded-full bg-chrome-soft px-5 text-[16px] text-white hover:bg-chrome-hover">

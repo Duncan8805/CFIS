@@ -129,6 +129,8 @@ export function buildExport(input: ExportInput): ExportSheet[] {
         col("先付", "decimal", 10),
         col("入簿", "int", 10),
         col("收", "decimal", 10),
+        // 放最後面：匯入是照標題找欄位
+        col("扣", "text", 10),
       ],
       rows: [],
     };
@@ -155,8 +157,8 @@ export function buildExport(input: ExportInput): ExportSheet[] {
         input.rates,
         effectiveRoundingMode(r.roundingMode, site.roundingMode),
       );
-      // 入簿還沒填的那一筆「收」留空白，跟總覽、報表的算法一致（不把 −先付 當成應收）
-      const collect = c.collectText ?? (r.deposit === null ? null : c.collect);
+      // 有扣的收是 0。其他入簿還沒填的「收」留空白，跟總覽、報表的算法一致（不把 −先付 當成應收）
+      const collect = r.deposit === null && !c.collectText ? null : c.collect;
       grain.rows.push([
         r.code,
         r.fileNo,
@@ -172,6 +174,7 @@ export function buildExport(input: ExportInput): ExportSheet[] {
         c.prepaid,
         r.deposit,
         collect,
+        c.collectText,
       ]);
 
       const wk = calcWeekly({ kg: r.kg, moisture: r.moisture }, input.moistureRates);
@@ -196,12 +199,12 @@ export function buildExport(input: ExportInput): ExportSheet[] {
       if (r.deposit === null) t.missing++;
       else {
         t.deposit += r.deposit;
-        if (c.collect !== null) t.collect = add(t.collect, c.collect);
+        t.collect = add(t.collect, c.collect);
       }
       t.wet = add(t.wet, wk.wetQuantity ?? 0);
     }
 
-    grain.totals = ["合計", null, `${t.count} 筆`, null, null, null, null, t.kg, t.fen, t.interest, t.freight, t.prepaid, t.deposit, t.collect];
+    grain.totals = ["合計", null, `${t.count} 筆`, null, null, null, null, t.kg, t.fen, t.interest, t.freight, t.prepaid, t.deposit, t.collect, null];
     weekly.totals = ["合計", t.kg, null, null, null, t.wet, null, null, null];
     summary.rows.push([site.name, t.count, t.kg, t.fen, t.interest, t.freight, t.prepaid, t.deposit, t.collect, t.missing]);
     sheets.push(grain, weekly);

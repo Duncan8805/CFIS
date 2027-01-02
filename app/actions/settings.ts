@@ -165,7 +165,7 @@ const NewUserSchema = z.object({
     .max(64)
     .regex(/^[A-Za-z0-9._-]+$/, "帳號只能用英文、數字和 . _ -"),
   displayName: z.string().trim().min(1, "請填名稱").max(64),
-  role: z.enum(["admin", "staff"]),
+  role: z.enum(["admin", "staff", "viewer"]),
   password: z.string().min(MIN_PASSWORD_LENGTH, `密碼至少 ${MIN_PASSWORD_LENGTH} 個字元`).max(200),
 });
 
@@ -192,7 +192,7 @@ export async function createUser(input: z.infer<typeof NewUserSchema>): Promise<
 const UpdateUserSchema = z.object({
   id: z.number().int().positive(),
   displayName: z.string().trim().min(1, "請填名稱").max(64),
-  role: z.enum(["admin", "staff"]),
+  role: z.enum(["admin", "staff", "viewer"]),
   active: z.boolean(),
 });
 

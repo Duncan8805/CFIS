@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, ne } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { calcGrain, effectiveRoundingMode } from "@/lib/calc";
 import { getCalcSettings } from "./settings";
@@ -24,7 +24,7 @@ export interface SiteSummary {
   depositMissing: number;
   /** 有填入簿的那些筆的公斤（算每公斤入簿用） */
   depositKg: number;
-  /** 收 寫「扣」之類文字的筆數 */
+  /** 有打勾「扣」的筆數 */
   collectText: number;
   /** 週報表日期、水分都填好的筆數 */
   weeklyDone: number;
@@ -113,7 +113,7 @@ export async function periodSummary(period: Period, sites?: Site[]): Promise<Per
       else {
         t.deposit += r.deposit;
         t.depositKg += r.kg ?? 0;
-        if (c.collect !== null) t.collect = add(t.collect, c.collect);
+        t.collect = add(t.collect, c.collect);
       }
       if (c.collectText) t.collectText++;
       if (r.intakeDate && r.moisture !== null) t.weeklyDone++;
@@ -132,12 +132,13 @@ export async function periodSummary(period: Period, sites?: Site[]): Promise<Per
   };
 }
 
-/** 最後一次修改公糧或週報表的時間與人 */
+/** 最後一次修改公糧或週報表的時間與人（匯出只是看資料，不算） */
 export async function lastChange(): Promise<{ at: Date; by: string | null } | null> {
   const [row] = await getDb()
     .select({ at: schema.auditLogs.createdAt, by: schema.users.displayName })
     .from(schema.auditLogs)
     .leftJoin(schema.users, eq(schema.auditLogs.userId, schema.users.id))
+    .where(ne(schema.auditLogs.entity, "export"))
     .orderBy(desc(schema.auditLogs.id))
     .limit(1);
   return row ?? null;

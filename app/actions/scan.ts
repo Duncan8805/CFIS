@@ -3,7 +3,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { env } from "cloudflare:workers";
-import { requireUser } from "@/lib/auth/session";
+import { requireEditor, VIEWER_ERROR } from "@/lib/auth/session";
 import { getCurrentPeriod, CLOSED_ERROR } from "@/lib/data/period";
 import { getCalcSettings } from "@/lib/data/settings";
 import { NOTICE_PROMPT, NoticeSchema, reviewNotice, type NoticeReview } from "@/lib/scan/notice";
@@ -24,7 +24,8 @@ const MAX_BASE64_LENGTH = 900_000;
  * 只回傳辨識結果，不寫進資料庫；由使用者在畫面上確認後才新增那一筆。
  */
 export async function scanNotice(imageBase64: string, mediaType: string): Promise<ActionResult<NoticeReview>> {
-  const user = await requireUser();
+  const user = await requireEditor();
+  if (!user) return { ok: false, error: VIEWER_ERROR };
   if (!PHOTO_SCAN_ENABLED) return { ok: false, error: "拍照辨識還沒開放" };
   if (!MEDIA_TYPES.includes(mediaType as MediaType) || typeof imageBase64 !== "string" || !imageBase64) {
     return { ok: false, error: "照片格式不支援，請用一般的相機照片" };

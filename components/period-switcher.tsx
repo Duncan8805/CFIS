@@ -158,7 +158,7 @@ export function PeriodSwitcher({
 }
 
 /** 看過去期別、或這一期已結案時，每一頁上方的提示列 */
-export function PastPeriodBanner({ current, latest }: { current: PeriodOption; latest: PeriodOption }) {
+export function PastPeriodBanner({ current, latest, canEdit }: { current: PeriodOption; latest: PeriodOption; canEdit: boolean }) {
   const { switching, overlay, go } = useSwitchPeriod(current.id);
   const isPast = current.id !== latest.id;
   return (
@@ -171,12 +171,12 @@ export function PastPeriodBanner({ current, latest }: { current: PeriodOption; l
       <span className="min-w-0 flex-1 text-[14px] text-ink md:text-[15px]">
         {current.closed ? (
           <>
-            <b>{current.label}已經結案</b>，只能看和列印，不能修改。要改的話，請管理員到「設定 → 期別結案」解鎖。
+            <b>{current.label}已經結案</b>，只能看和列印，不能修改。要改的話，請管理員到「設定 → 期別」解鎖。
           </>
         ) : (
           <>
             <b>你正在看 {current.label}</b>
-            <span className="hidden md:inline">（目前作業中的是 {latest.label}）</span>。這裡的修改會改到{current.label.replace(/^\d+ 年/, "")}的帳。
+            <span className="hidden md:inline">（目前作業中的是 {latest.label}）</span>。{canEdit && <>這裡的修改會改到{current.label.replace(/^\d+ 年/, "")}的帳。</>}
           </>
         )}
       </span>

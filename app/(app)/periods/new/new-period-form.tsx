@@ -11,7 +11,7 @@ type Defaults = Awaited<ReturnType<typeof getNewPeriodDefaults>>;
 
 const text = (n: number | null) => (n === null ? "" : String(n));
 
-// 新增期別：計算參數從最新一期複製、可以直接改；收購點、農民名冊、農會帳號所有期別共用
+// 新增期別：計算參數從最新一期複製、可以直接改；收購點、農民名冊、農會帳號所有期別共用；不帶農民名單
 export function NewPeriodForm({ defaults, shared }: { defaults: Defaults; shared: { sites: number; farmers: number; accounts: number } }) {
   const router = useRouter();
   const [rocYear, setRocYear] = useState(String(defaults.rocYear));
@@ -22,8 +22,6 @@ export function NewPeriodForm({ defaults, shared }: { defaults: Defaults; shared
     planKgPerHa: text(defaults.planKgPerHa),
     guideKgPerHa: text(defaults.guideKgPerHa),
   });
-  const [carryRoster, setCarryRoster] = useState(defaults.rosterCount > 0);
-  const [done, setDone] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const label = `${rocYear || "—"} 年第 ${term} 期`;
@@ -38,20 +36,16 @@ export function NewPeriodForm({ defaults, shared }: { defaults: Defaults; shared
       planKgPerHa: optional(form.planKgPerHa),
       guideKgPerHa: optional(form.guideKgPerHa),
     };
-    if (done) return;
     if (Object.values(input).some((v) => v !== null && !Number.isFinite(v))) return setError("請填數字");
     setBusy(true);
     setError(null);
-    const r = await createPeriod({ ...input, carryRoster }).catch(() => ({
+    const r = await createPeriod(input).catch(() => ({
       ok: false as const,
       error: "網路可能斷了。請重新整理，從上方的期別選單看新的一期有沒有建好，沒有再建一次",
     }));
-    if (!r.ok || r.data.carryFailed) setBusy(false);
-    if (!r.ok) return setError(r.error);
-    if (r.data.carryFailed) {
-      // 期別已經建好，不能再按一次建立；留在這一頁把情況講清楚
-      router.refresh();
-      return setDone(`${label}已經建好了，但名單沒有帶入成功。到「公糧」打開各收購點，按「帶入名單」就可以補帶。`);
+    if (!r.ok) {
+      setBusy(false);
+      return setError(r.error);
     }
     // 整頁重新載入：上方的期別才會跟著換成新的一期。圈圈轉到新畫面出來為止
     window.location.assign("/");
@@ -73,7 +67,7 @@ export function NewPeriodForm({ defaults, shared }: { defaults: Defaults; shared
 
   return (
     <section aria-labelledby="new-period-h" className="mx-auto flex w-full max-w-[720px] flex-col rounded-xl bg-white">
-      {busy && <BusyOverlay label={carryRoster ? "建立期別、帶入名單中…" : "建立期別中…"} />}
+      {busy && <BusyOverlay label="建立期別中…" />}
       <header className="flex items-start gap-3 border-b border-line-soft px-6 pb-3.5 pt-5">
         <div className="flex-1">
           <h1 id="new-period-h" className="text-[22px] font-bold">
@@ -136,6 +130,7 @@ export function NewPeriodForm({ defaults, shared }: { defaults: Defaults; shared
           <h2 id="shared-h" className="font-bold">
             直接沿用
           </h2>
+          <p className="text-[15px] text-ink-2">收購點沿用，裡面的農民是空的。</p>
           <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             <li className="rounded-lg border border-line px-3.5 py-3">
               <div className="font-bold">收購點</div>
@@ -152,27 +147,6 @@ export function NewPeriodForm({ defaults, shared }: { defaults: Defaults; shared
           </ul>
         </section>
 
-        {defaults.rosterCount > 0 && (
-          <label
-            className={`flex cursor-pointer items-start gap-3 rounded-lg px-4 py-3 ${
-              carryRoster ? "border-2 border-brand-600 bg-brand-50" : "border border-field"
-            }`}
-          >
-            <input
-              type="checkbox"
-              checked={carryRoster}
-              onChange={(e) => setCarryRoster(e.target.checked)}
-              className="mt-0.5 size-[22px] shrink-0 accent-brand-600"
-            />
-            <span>
-              <span className="font-bold">
-                帶入 {defaults.from} 的農民名單（{defaults.rosterCount.toLocaleString("zh-TW")} 位）
-              </span>
-              <InfoTip>會帶入姓名、檔號、電話、地址；面積、公斤、入簿留空白。這一期沒來的，把那一列刪掉就好。</InfoTip>
-            </span>
-          </label>
-        )}
-        {done && <p role="status" className="rounded-lg border border-warn-line bg-warn-50 px-3 py-2 text-[15px]">{done}</p>}
         {error && <p role="alert" className="rounded-lg border border-red-700 bg-red-50 px-3 py-2 text-[15px] text-red-800">{error}</p>}
       </div>
 
@@ -182,7 +156,7 @@ export function NewPeriodForm({ defaults, shared }: { defaults: Defaults; shared
         </Link>
         <button
           type="button"
-          disabled={busy || !!done}
+          disabled={busy}
           onClick={submit}
           className="h-[46px] rounded-full bg-brand-600 px-[22px] text-[15px] font-bold text-white hover:bg-brand-700 disabled:opacity-50"
         >

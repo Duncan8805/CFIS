@@ -44,11 +44,14 @@ describe("逐筆捨入方式", () => {
 });
 
 describe("公糧計算：收 欄手動文字", () => {
-  it("填「扣」時不計算收", () => {
+  it("有扣時收是 0", () => {
     const r = calcGrain({ kg: 5662, fen: 1.742, deposit: 159249, collectOverride: "扣" });
-    expect(r.collect).toBeNull();
+    expect(r.collect).toBe(0);
     expect(r.collectText).toBe("扣");
     expect(r.prepaid).toBe(4987);
+  });
+  it("帶日期的扣也是 0；入簿空白一樣是 0", () => {
+    expect(calcGrain({ kg: 5662, fen: 1.742, deposit: null, collectOverride: "5/24扣" })).toMatchObject({ collect: 0, collectText: "5/24扣" });
   });
   it("空白欄位視為 0（跟 Excel 一樣）", () => {
     const r = calcGrain({ kg: null, fen: null, deposit: null });

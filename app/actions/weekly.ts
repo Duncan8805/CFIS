@@ -3,7 +3,7 @@
 import { eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "@/lib/db";
-import { requireUser } from "@/lib/auth/session";
+import { requireEditor, VIEWER_ERROR } from "@/lib/auth/session";
 import { weeklyColumns } from "@/lib/data/weekly";
 import type { WeeklyPatch, WeeklyRowDto } from "@/lib/weekly/fields";
 import { logError, safely } from "@/lib/log";
@@ -45,7 +45,8 @@ async function fetchRow(entryId: number): Promise<{ row: WeeklyRowDto; closed: b
 export async function updateWeeklyEntry(entryId: number, input: WeeklyPatch): Promise<ActionResult<WeeklyRowDto>> {
   const patch = PatchSchema.safeParse(input);
   // 登入身分和原本的資料一起查，少等一趟
-  const [user, found] = await Promise.all([requireUser(), Number.isInteger(entryId) ? safely("fetchRow", fetchRow(entryId)) : null]);
+  const [user, found] = await Promise.all([requireEditor(), Number.isInteger(entryId) ? safely("fetchRow", fetchRow(entryId)) : null]);
+  if (!user) return { ok: false, error: VIEWER_ERROR };
   if (!patch.success || !Number.isInteger(entryId)) return { ok: false, error: "資料格式不正確" };
   if (found === undefined) return { ok: false, error: "儲存失敗，請再試一次" };
 
@@ -83,9 +84,10 @@ export async function setMoistures(
 ): Promise<ActionResult<{ entryId: number; moisture: number }[]>> {
   const parsed = MoistureSchema.safeParse(items);
   const [user, closed] = await Promise.all([
-    requireUser(),
+    requireEditor(),
     parsed.success ? safely("anyWeeklyClosed", anyWeeklyClosed(parsed.data.map((i) => i.entryId))) : false,
   ]);
+  if (!user) return { ok: false, error: VIEWER_ERROR };
   if (!parsed.success) return { ok: false, error: "資料格式不正確" };
   if (closed === undefined) return { ok: false, error: "水分寫入失敗，資料沒有變動" };
 

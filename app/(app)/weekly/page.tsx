@@ -32,6 +32,7 @@ export default async function WeeklyPage({ searchParams }: { searchParams: Promi
         vendor={settings.vendorName}
         moistureRates={settings.moistureRates}
         initialRows={rows}
+        canEdit={user.role !== "viewer"}
       />
     </SitePicker>
   );

@@ -42,7 +42,7 @@ function infoValue(r: WRow, key: "name" | "kg" | "wet" | "rate") {
 }
 
 // 畫面上一律顯示全部欄位；列印用的是 weekly-print.tsx 的版面，那邊已經拿掉「公斤」與「濕稻穀折算」
-export function WeeklyGrid({ rows, save }: { rows: WRow[]; save: WeeklySaveFn }) {
+export function WeeklyGrid({ rows, save, canEdit }: { rows: WRow[]; save: WeeklySaveFn; canEdit: boolean }) {
   const columns = COLUMNS;
   let pageKg = 0;
   let pageWet = 0;
@@ -102,6 +102,9 @@ export function WeeklyGrid({ rows, save }: { rows: WRow[]; save: WeeklySaveFn })
                       </td>
                     ) : (
                       <td key={c.field} className={`border border-line-soft p-0 ${c.field === "sellTo" || c.field === "remark" ? "" : "tabular"}`}>
+                        {!canEdit ? (
+                          <div className="min-h-10 px-2 py-2">{weeklyFieldText(r.row, c.field, r.defaults)}</div>
+                        ) : (
                         <GridCell
                           gridId={GRID_ID}
                           row={i}
@@ -116,6 +119,7 @@ export function WeeklyGrid({ rows, save }: { rows: WRow[]; save: WeeklySaveFn })
                           }
                           onCommit={(raw) => save(r.row.entryId, [[c.field, raw]])}
                         />
+                        )}
                       </td>
                     ),
                   )}

@@ -51,6 +51,7 @@ export function WeeklySheet({
   vendor,
   moistureRates,
   initialRows,
+  canEdit,
 }: {
   site: WeeklySite;
   period: { rocYear: number; term: number };
@@ -58,6 +59,8 @@ export function WeeklySheet({
   /** 水分折算率表（設定頁可改） */
   moistureRates: MoistureRate[];
   initialRows: WeeklyRowDto[];
+  /** false =「只能看」的帳號 */
+  canEdit: boolean;
 }) {
   const { message: error, show: showError, dismiss: dismissError } = useToast();
   const { rows, setRows, rowsRef, saving, apply } = useRecordSaver<WeeklyRowDto, WeeklyPatch>({
@@ -151,7 +154,7 @@ export function WeeklySheet({
           ]}
           actions={
           <>
-            <div className="relative">
+            {canEdit && <div className="relative">
               <button
                 type="button"
                 onClick={() => setRandomOpen((v) => !v)}
@@ -181,7 +184,7 @@ export function WeeklySheet({
                   </button>
                 </div>
               )}
-            </div>
+            </div>}
             <button
               type="button"
               onClick={() => window.print()}
@@ -198,11 +201,11 @@ export function WeeklySheet({
 
         {rows.length === 0 ? (
           <p className="rounded-lg border border-dashed border-field bg-white p-6 text-center text-[15px] text-muted">
-            這個收購點還沒有資料。到「公糧」新增，或從「設定 → 匯入 Excel」匯入，週報表就會出現。
+            {canEdit ? "這個收購點還沒有資料。到「公糧」新增，或從「設定 → 匯入 Excel」匯入，週報表就會出現。" : "這個收購點還沒有資料。"}
           </p>
         ) : (
           <FailedCellsContext.Provider value={failedCells.report}>
-            <SaveStatus
+            {canEdit && <SaveStatus
               saving={saving.size > 0 || fillingRandom}
               failed={failedCells.count}
               hint={
@@ -211,12 +214,12 @@ export function WeeklySheet({
                   <span>日期可以打 6/28 或 0628。橘色字是跟收購點預設不同的內容。</span>
                 </>
               }
-            />
+            />}
             <div className="hidden md:block">
-              <WeeklyGrid rows={wrows} save={save} />
+              <WeeklyGrid rows={wrows} save={save} canEdit={canEdit} />
             </div>
             <div className="md:hidden">
-              <WeeklyCards rows={wrows} save={save} />
+              <WeeklyCards rows={wrows} save={save} canEdit={canEdit} />
             </div>
           </FailedCellsContext.Provider>
         )}

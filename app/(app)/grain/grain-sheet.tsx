@@ -16,12 +16,12 @@ import type { FarmerDto } from "@/lib/data/farmers";
 import type { CalcSettings } from "@/lib/data/settings";
 import {
   parseField,
-  suggestPlanGuide,
   totalKg,
   type EditableField,
   type GrainPatch,
   type GrainRecordDto,
 } from "@/lib/grain/fields";
+import { autoFill } from "@/lib/grain/edit";
 import { FailedCellsContext, useFailedCellCount } from "@/components/failed-cells";
 import { buttonClass } from "@/components/page-header";
 import { SaveStatus } from "@/components/save-status";
@@ -67,6 +67,7 @@ export function GrainSheet({
   settings,
   initialRecords,
   farmers,
+  canEdit,
 }: {
   /** 這一頁的期別；新增時送給伺服器確認沒有在別的分頁換過期別 */
   periodId: number;
@@ -81,6 +82,8 @@ export function GrainSheet({
   initialRecords: GrainRecordDto[];
   /** 農民名冊：打檔號或姓名時帶出資料 */
   farmers: FarmerDto[];
+  /** false =「只能看」的帳號 */
+  canEdit: boolean;
 }) {
   const adjustSiteCount = useAdjustSiteCount();
   const { message: toast, tone, show: showToast, dismiss: dismissToast } = useToast();
@@ -133,48 +136,14 @@ export function GrainSheet({
         }
         patch = { ...patch, ...parsed.patch };
       }
-      const blank = (k: "name" | "phone" | "address") =>
-        patch[k] === undefined && !current[k];
-
-      // 打了檔號 → 從名冊帶出姓名、電話、地址（只補空白的，不蓋掉已經填的）
-      if (patch.fileNo) {
-        const f = byFileNo.get(patch.fileNo);
-        if (f) {
-          if (blank("name") && f.name) patch.name = f.name;
-          if (blank("phone") && f.phone) patch.phone = f.phone;
-          if (blank("address") && f.address) patch.address = f.address;
-          const name = patch.name ?? current.name;
-          if (name && f.name && name !== f.name)
-            showToast(
-              `名冊上 ${patch.fileNo} 是「${f.name}」，這一筆寫的是「${name}」，請確認`,
-              "info",
-            );
-        } else {
-          showToast(`名冊還沒有 ${patch.fileNo}，存檔後會自動加進名冊`, "info");
-        }
-      }
-      // 打了姓名、電話地址又是空的 → 從名冊帶出來
-      if (patch.name && blank("phone") && blank("address")) {
-        const f = byName.get(patch.name);
-        if (f) patch = { ...patch, phone: f.phone, address: f.address };
-      }
-      // 打了核定面積、計畫輔導都還空著 → 依這一期每公頃的收購量先算出建議數量
-      if (
-        patch.fen &&
-        current.planKg === null &&
-        current.guideKg === null &&
-        patch.planKg === undefined &&
-        patch.guideKg === undefined
-      ) {
-        patch = {
-          ...patch,
-          ...suggestPlanGuide(
-            patch.fen,
-            settings.planKgPerHa,
-            settings.guideKgPerHa,
-          ),
-        };
-      }
+      const filled = autoFill(current, patch, {
+        byFileNo,
+        byName,
+        planKgPerHa: settings.planKgPerHa,
+        guideKgPerHa: settings.guideKgPerHa,
+      });
+      if (filled.message) showToast(filled.message, "info");
+      patch = filled.patch;
       return apply(id, patch);
     },
     [
@@ -327,7 +296,7 @@ export function GrainSheet({
                 className="min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-ghost"
               />
             </label>
-            {PHOTO_SCAN_ENABLED && (
+            {canEdit && PHOTO_SCAN_ENABLED && (
               <button type="button" onClick={() => setScanOpen(true)} className={buttonClass.secondary}>
                 拍照辨識
               </button>
@@ -341,14 +310,16 @@ export function GrainSheet({
             >
               列印
             </button>
-            <button
-              type="button"
-              onClick={add}
-              disabled={adding}
-              className={`${buttonClass.gold} max-md:hidden`}
-            >
-              <BusyLabel busy={adding} busyText="新增中…">＋ 新增一筆</BusyLabel>
-            </button>
+            {canEdit && (
+              <button
+                type="button"
+                onClick={add}
+                disabled={adding}
+                className={`${buttonClass.gold} max-md:hidden`}
+              >
+                <BusyLabel busy={adding} busyText="新增中…">＋ 新增一筆</BusyLabel>
+              </button>
+            )}
           </>
         }
       />
@@ -368,7 +339,7 @@ export function GrainSheet({
         ))}
       </datalist>
 
-      {PHOTO_SCAN_ENABLED && (
+      {canEdit && PHOTO_SCAN_ENABLED && (
         <ScanNotice
           open={scanOpen}
           onClose={() => setScanOpen(false)}
@@ -379,21 +350,22 @@ export function GrainSheet({
         />
       )}
 
-      <SaveStatus
+      {canEdit && <SaveStatus
         saving={saving.size > 0 || adding}
         failed={failedCells.count}
         hint={
           <>
             <span>方向鍵移動，Enter 往下，Esc 取消，離開格子自動儲存。</span>
-            <span>公斤 = 計畫 + 輔導，收 = 入簿 − 先付；有填「扣」的不算收。</span>
+            <span>公斤 = 計畫 + 輔導，收 = 入簿 − 先付；有打勾「扣」的收是 0。</span>
           </>
         }
-      />
+      />}
 
       <FailedCellsContext.Provider value={failedCells.report}>
         <div className="hidden md:block">
           <GrainGrid
             rows={shown}
+            canEdit={canEdit}
             filtered={!!q}
             save={save}
             add={add}
@@ -406,6 +378,8 @@ export function GrainSheet({
         <div className="md:hidden">
           <GrainCards
             rows={shown}
+            canEdit={canEdit}
+            filtered={!!q}
             save={save}
             add={add} adding={adding}
             remove={remove}

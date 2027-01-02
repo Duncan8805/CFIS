@@ -97,7 +97,7 @@ export function parseField(field: EditableField, raw: string): ParseResult {
     case "name":
       return { ok: true, patch: { name: text } };
     case "collect": {
-      // 扣：只能填文字（扣、5/24扣）；有填的那一筆不算收，清空就恢復計算收
+      // 扣：畫面上是打勾，存文字（扣、5/24扣）；有值的那一筆收是 0，清空（取消打勾）就恢復計算收
       if (text && parseNumber(text) !== "invalid") {
         return { ok: false, error: "「扣」這一格填文字（例如：扣、5/24扣），不能填數字；收會自動計算" };
       }

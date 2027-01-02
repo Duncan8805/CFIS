@@ -14,7 +14,7 @@ export interface PrepaidRow {
   estimated: boolean;
   fen: number | null;
   deposit: number | null;
-  /** 收 欄寫了「扣」之類的文字：不算 收 */
+  /** 有打勾「扣」：收是 0 */
   hasCollectText: boolean;
   mode: RoundingMode;
 }
@@ -28,7 +28,7 @@ export interface PrepaidTotals {
   interest: number;
   freight: number;
   prepaid: number;
-  /** 只算有入簿、收 沒有手動文字的那些筆 */
+  /** 只算有入簿的那些筆（有扣的收是 0） */
   collect: number;
 }
 
@@ -72,7 +72,7 @@ export function simulatePrepaid(rows: PrepaidRow[], rates: GrainRates): PrepaidR
       t.interest = add(t.interest, c.interest);
       t.freight = add(t.freight, c.freight);
       t.prepaid = add(t.prepaid, c.prepaid);
-      if (r.deposit !== null && c.collect !== null) t.collect = add(t.collect, c.collect);
+      if (r.deposit !== null) t.collect = add(t.collect, c.collect);
     }
   }
   return { totals, bySite };

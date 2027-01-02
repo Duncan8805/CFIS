@@ -27,8 +27,11 @@ export function FarmersClient({
   siteNames,
   periodLabel,
   latestLabel,
+  canEdit,
 }: {
   farmers: FarmerRow[];
+  /** false =「只能看」的帳號 */
+  canEdit: boolean;
   /** 收購點篩選的選項，照設定的順序 */
   siteNames: string[];
   /** 「本期」欄位用的期別（正在看的那一期） */
@@ -64,7 +67,7 @@ export function FarmersClient({
       inSite.filter(
         (f) =>
           (filter === "all" || (filter === "current" ? f.sites.length > 0 : !f.fileNo)) &&
-          (!q || [f.fileNo, f.name, f.phone].some((v) => v && v.toUpperCase().includes(q))),
+          (!q || [f.fileNo, f.name, f.phone, f.landlordPhone].some((v) => v && v.toUpperCase().includes(q))),
       ),
     [inSite, filter, q],
   );
@@ -89,9 +92,11 @@ export function FarmersClient({
       <PageHeader
         title="農民名冊"
         actions={
-          <button type="button" onClick={() => choose("new")} className={buttonClass.primary}>
-            ＋ 新增農民
-          </button>
+          canEdit && (
+            <button type="button" onClick={() => choose("new")} className={buttonClass.primary}>
+              ＋ 新增農民
+            </button>
+          )
         }
       />
       <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -104,7 +109,7 @@ export function FarmersClient({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            aria-label="找檔號、姓名或電話"
+            aria-label="找檔號、姓名、電話或地主電話"
             placeholder="找檔號、姓名或電話"
             className="min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-ghost"
           />
@@ -135,12 +140,13 @@ export function FarmersClient({
         <section aria-label="農民清單" className="min-w-0 flex-1 overflow-hidden rounded-xl bg-white">
           {/* 清單自己捲動，標頭固定在上面（手機版扣掉上方標題列、下方分頁列的高度） */}
           <div className="max-h-[calc(100dvh-9rem)] overflow-auto scroll-pt-12 md:max-h-[calc(100dvh-4.5rem)]">
-            <table className="w-full min-w-[640px] border-collapse whitespace-nowrap text-[15px] [&_td]:border-b [&_td]:border-line-soft">
+            <table className="w-full min-w-[760px] border-collapse whitespace-nowrap text-[15px] [&_td]:border-b [&_td]:border-line-soft">
               <thead className="sticky top-0 z-10 shadow-[0_2px_0_var(--color-line)]">
                 <tr className="border-b-2 border-line bg-head text-left text-[15px] text-ink-2">
                   <th className="px-2.5 py-2 font-bold text-brand-700">檔號</th>
                   <th className="px-2.5 py-2 font-bold">姓名</th>
                   <th className="px-2.5 py-2 font-bold">電話</th>
+                  <th className="px-2.5 py-2 font-bold">地主電話</th>
                   <th className="px-2.5 py-2 font-bold">本期收購點</th>
                   <th className="px-2.5 py-2 text-right font-bold">本期公斤</th>
                 </tr>
@@ -157,13 +163,18 @@ export function FarmersClient({
                       }`}
                     >
                       <td className={`px-2.5 py-1 font-medium ${f.fileNo ? "tabular text-brand-700" : "text-warn-800"}`}>
-                        <button type="button" className="min-h-9 text-left underline-offset-4 hover:underline" onClick={() => choose(f.id)}>
+                        <button type="button" className="min-h-9 text-left underline-offset-4 hover:underline" onClick={(e) => { e.stopPropagation(); choose(f.id); }}>
                           {f.fileNo ?? "還沒有"}
                         </button>
                       </td>
                       <td className="px-2.5 py-2 font-medium">{f.name}</td>
                       <td className="tabular px-2.5 py-2 text-ink-2">
                         {splitPhones(f.phone).map((p, i) => (
+                          <div key={i}>{p}</div>
+                        ))}
+                      </td>
+                      <td className="tabular px-2.5 py-2 text-ink-2">
+                        {splitPhones(f.landlordPhone).map((p, i) => (
                           <div key={i}>{p}</div>
                         ))}
                       </td>
@@ -174,7 +185,7 @@ export function FarmersClient({
                 })}
                 {!filtered.length && (
                   <tr>
-                    <td colSpan={5} className="px-3 py-8 text-center text-[15px] text-muted">
+                    <td colSpan={6} className="px-3 py-8 text-center text-[15px] text-muted">
                       沒有符合的農民
                     </td>
                   </tr>
@@ -196,6 +207,7 @@ export function FarmersClient({
             key={selected}
             farmer={farmer ?? null}
             latestLabel={latestLabel}
+            canEdit={canEdit}
             onClose={() => {
               panelDirty.current = false;
               setSelected(null);
@@ -212,18 +224,20 @@ export function FarmersClient({
   );
 }
 
-type Form = { fileNo: string; name: string; phone: string; address: string };
-type Confirm = { n: number; period: string; sites: string[] };
+type Form = { fileNo: string; name: string; phone: string; landlordPhone: string; address: string };
+type Confirm = { n: number; periodId: number; period: string; sites: string[] };
 
 function FarmerPanel({
   farmer,
   latestLabel,
+  canEdit,
   onClose,
   onCreated,
   onDirtyChange,
 }: {
   farmer: FarmerRow | null;
   latestLabel: string;
+  canEdit: boolean;
   onClose: () => void;
   onCreated: (id: number) => void;
   /** 有沒有改過還沒存（換農民前要先問） */
@@ -234,6 +248,7 @@ function FarmerPanel({
     fileNo: farmer?.fileNo ?? "",
     name: farmer?.name ?? "",
     phone: farmer?.phone ?? "",
+    landlordPhone: farmer?.landlordPhone ?? "",
     address: farmer?.address ?? "",
   };
   const [form, setForm] = useState(initial);
@@ -307,7 +322,7 @@ function FarmerPanel({
   const apply = (applyToCurrent: boolean) =>
     run(async () => {
       if (!farmer) return null;
-      const r = await updateFarmer(farmer.id, form, applyToCurrent);
+      const r = await updateFarmer(farmer.id, form, applyToCurrent, confirm?.periodId);
       if (!r.ok) return r.error;
       setConfirm(null);
       savedSnapshot.current = form; // 送出去的就是這份
@@ -326,6 +341,8 @@ function FarmerPanel({
         return null;
       });
     }
+    // 只改地主電話：公糧紀錄沒有這欄，不用問要不要更新本期
+    if ((["fileNo", "name", "phone", "address"] as const).every((k) => form[k] === initial[k])) return apply(false);
     // 作業中那一期有用到這位農民的紀錄 → 先問要不要一起更新
     setBusy(true);
     const c = await countCurrentRecords(farmer.id).catch(() => ({ ok: false as const, error: SAVE_FAILED_MESSAGE }));
@@ -353,20 +370,24 @@ function FarmerPanel({
       <div className="grid grid-cols-2 gap-3">
         <label className={`${label} font-bold !text-brand-700`}>
           檔號
-          <input className={`${input} font-normal`} value={form.fileNo} placeholder="Q11101404" onChange={set("fileNo")} />
+          <input className={`${input} font-normal`} value={form.fileNo} readOnly={!canEdit} placeholder={canEdit ? "Q11101404" : ""} onChange={set("fileNo")} />
         </label>
         <label className={label}>
           姓名
-          <input className={input} value={form.name} onChange={set("name")} />
+          <input className={input} value={form.name} readOnly={!canEdit} onChange={set("name")} />
         </label>
       </div>
       <label className={label}>
         電話（好幾支用 / 分開）
-        <input className={input} inputMode="tel" value={form.phone} onChange={set("phone")} />
+        <input className={input} inputMode="tel" value={form.phone} readOnly={!canEdit} onChange={set("phone")} />
+      </label>
+      <label className={label}>
+        地主電話
+        <input className={input} inputMode="tel" value={form.landlordPhone} readOnly={!canEdit} onChange={set("landlordPhone")} />
       </label>
       <label className={label}>
         地址
-        <input className={input} value={form.address} placeholder="還沒填" onChange={set("address")} />
+        <input className={input} value={form.address} readOnly={!canEdit} placeholder="還沒填" onChange={set("address")} />
       </label>
 
       {confirm && (
@@ -395,7 +416,7 @@ function FarmerPanel({
       {error && <p role="alert" className="rounded-lg border border-red-700 bg-red-50 px-3 py-2 text-[15px] text-red-800">{error}</p>}
       {notice && !dirty && <p className="rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-[15px] text-brand-700">{notice}</p>}
 
-      {!confirm && (
+      {canEdit && !confirm && (
         <div className="flex gap-2.5">
           <button
             type="button"

@@ -10,6 +10,9 @@ import { clearPageCache } from "./clear-page-cache";
 import { DbWarmup } from "./db-warmup";
 import { OfflineBanner } from "./offline-banner";
 import { PastPeriodBanner, PeriodSwitcher, type PeriodOption } from "./period-switcher";
+import type { Role } from "@/lib/auth/session";
+
+const ROLE_TITLE: Record<Role, string> = { admin: "管理員", staff: "一般使用者", viewer: "只能看" };
 
 export interface ShellPeriods {
   options: PeriodOption[];
@@ -41,7 +44,7 @@ export function AppShell({
   periods,
 }: {
   children: ReactNode;
-  user: { displayName: string; role: "admin" | "staff" };
+  user: { displayName: string; role: Role };
   periods: ShellPeriods;
 }) {
   const pathname = usePathname() ?? "/";
@@ -96,7 +99,7 @@ export function AppShell({
         </nav>
         <div className="flex items-center gap-2 max-xl:ml-auto">
           {switcher}
-          <span className="ml-2 max-w-32 truncate text-[15px] text-muted" title={user.role === "admin" ? "管理員" : "一般使用者"}>
+          <span className="ml-2 max-w-32 truncate text-[15px] text-muted" title={ROLE_TITLE[user.role]}>
             {user.displayName}
           </span>
           <LogoutButton className="min-h-11 rounded-full px-3 text-[15px] text-ink-2 underline-offset-4 hover:bg-white hover:underline" />
@@ -109,7 +112,14 @@ export function AppShell({
         {switcher}
       </header>
 
-      {current && latest && (isPast || current.closed) && <PastPeriodBanner current={current} latest={latest} />}
+      {user.role === "viewer" && (
+        <div role="status" className="no-print border-b border-line bg-brand-50 px-4 py-2 text-[16px] md:px-7">
+          <b>只能看</b>：你的帳號可以查看、列印、匯出，不能修改。
+        </div>
+      )}
+      {current && latest && (isPast || current.closed) && (
+        <PastPeriodBanner current={current} latest={latest} canEdit={user.role !== "viewer"} />
+      )}
       <OfflineBanner />
       <DbWarmup />
       <Suspense>

@@ -20,6 +20,8 @@ export async function listFarmers(): Promise<FarmerDto[]> {
 }
 
 export interface FarmerRow extends FarmerDto {
+  /** 地主電話：只有名冊頁用得到，公糧帶入等不需要 */
+  landlordPhone: string | null;
   /** 這一期在哪些收購點、合計幾公斤（沒繳就是空的） */
   sites: string[];
   kg: number | null;
@@ -29,7 +31,7 @@ export interface FarmerRow extends FarmerDto {
 export async function listFarmersWithPeriod(periodId: number): Promise<FarmerRow[]> {
   const db = getDb();
   const [farmers, usage] = await Promise.all([
-    listFarmers(),
+    db.select({ ...farmerColumns, landlordPhone: f.landlordPhone }).from(f).orderBy(asc(f.name), asc(f.id)),
     db
       .select({ farmerId: g.farmerId, site: schema.sites.name, kg: sql<number>`sum(${g.kg})` })
       .from(g)

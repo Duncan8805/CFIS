@@ -7,7 +7,7 @@ import { money, ReceiptSlip, type ReceiptAccount, type ReceiptData } from "./rec
 
 const PER_PAGE = 6;
 
-/** 原本產生器的「略過金額為 0 的列」：入簿和收都沒有金額的不印 */
+/** 原本產生器的「略過金額為 0 的列」：入簿和收都沒有金額的不印（有扣的列收是 0，但照樣印） */
 const isZero = (r: ReceiptData) => !r.deposit && !r.collect && !r.collectText;
 
 export function ReceiptsClient({
@@ -158,7 +158,7 @@ export function ReceiptsClient({
                       className="size-[22px] shrink-0 accent-brand-600"
                     />
                     <span className="truncate">{r.name}</span>
-                    <span className="tabular ml-auto text-[14px] text-muted">{r.collectText ?? money(r.collect)}</span>
+                    <span className="tabular ml-auto text-[14px] text-muted">{money(r.collect)}</span>
                   </label>
                 </li>
               ))}

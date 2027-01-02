@@ -9,7 +9,7 @@ export interface PrintAmounts {
   freight: number;
   prepaid: number;
   deposit: number | null;
-  /** 收；有「扣」或入簿還沒填時為 null（不算進合計，跟畫面上一樣） */
+  /** 收；有「扣」是 0；沒扣而入簿還沒填時為 null（不算進合計，跟畫面上一樣） */
   collect: number | null;
 }
 

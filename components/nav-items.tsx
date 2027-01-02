@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { Role } from "@/lib/auth/session";
 
 export interface NavItem {
   href: string;
@@ -45,8 +46,8 @@ export const NAV_ITEMS: NavItem[] = [
   },
 ];
 
-/** 這個使用者看得到的選單：一般使用者不顯示「設定」 */
-export function navItemsFor(role: "admin" | "staff"): NavItem[] {
+/** 這個使用者看得到的選單：只有管理員顯示「設定」 */
+export function navItemsFor(role: Role): NavItem[] {
   return role === "admin" ? NAV_ITEMS : NAV_ITEMS.filter((i) => !i.adminOnly);
 }
 

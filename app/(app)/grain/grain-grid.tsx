@@ -6,6 +6,7 @@ import { GridCell, focusCell } from "@/components/grid-cell";
 import { ROWS_PER_PAGE } from "@/lib/calc";
 import { fieldText, splitPhones, type EditableField } from "@/lib/grain/fields";
 import { fmt, type Row, type SaveFn } from "./grain-sheet";
+import { WithheldCell, WithheldNote } from "./withheld-cell";
 
 // 電腦版：像 Excel 的表格，欄位照農會核定通知單的順序。
 // 方向鍵移動、Enter 往下（最後一列再按就新增一筆）、Shift+Enter 往上、Esc 取消；離開格子就自動儲存。
@@ -18,14 +19,14 @@ type Column =
 const COLUMNS: Column[] = [
   { kind: "edit", field: "fileNo", label: "檔號", list: "farmer-file-nos", className: "tabular w-[124px] text-brand-700 font-medium" },
   { kind: "edit", field: "code", label: "編號", className: "tabular w-16 text-muted" },
-  // 「扣」單獨一欄放在姓名前面（原本是在「收」欄打字）；有填的那一筆不算 收
+  // 「扣」單獨一欄放在姓名前面，用打勾的；有打勾的那一筆收是 0
   { kind: "edit", field: "collect", label: "扣", className: "w-[76px] font-bold text-warn-700" },
   // 姓名、電話給固定寬度：表格是 min-w-max，全部空白時欄位會縮到打不進字
-  { kind: "edit", field: "name", label: "姓名", list: "farmer-names", className: "w-[120px] font-medium" },
+  { kind: "edit", field: "name", label: "姓名", list: "farmer-names", className: "w-[112px] font-medium" },
   { kind: "edit", field: "phone", label: "電話", className: "tabular w-[128px] text-ink-2" },
-  { kind: "edit", field: "fen", label: "分", sub: "核定面積", numeric: true, className: "tabular w-[88px]" },
-  { kind: "edit", field: "plan", label: "計畫收購", numeric: true, className: "tabular w-[88px]" },
-  { kind: "edit", field: "guide", label: "輔導收購", numeric: true, className: "tabular w-[88px]" },
+  { kind: "edit", field: "fen", label: "分", sub: "核定面積", numeric: true, className: "tabular w-[76px]" },
+  { kind: "edit", field: "plan", label: "計畫收購", numeric: true, className: "tabular w-[78px]" },
+  { kind: "edit", field: "guide", label: "輔導收購", numeric: true, className: "tabular w-[78px]" },
   { kind: "calc", key: "kg", label: "公斤" },
   { kind: "calc", key: "interest", label: "利" },
   { kind: "calc", key: "freight", label: "運費" },
@@ -53,18 +54,18 @@ const STICKY_NAME = "sticky -left-px shadow-[inset_-1px_0_0_var(--color-line)]";
 // 每一格都有格線（像試算表）；欄位分組的地方用深一點的線
 const cellLine = (i: number) => (GROUP_START.has(i) ? "border border-line-soft border-l-line" : "border border-line-soft");
 
-/** 自動計算欄顯示的文字。收：有扣顯示「扣」、入簿還沒填顯示「—」 */
+/** 自動計算欄顯示的文字。收：有扣是 0（入簿空白也是）、沒扣而入簿還沒填顯示「—」 */
 function calcText(row: Row, key: CalcKey): string {
   if (key === "kg") return fmt(row.record.kg);
   if (key === "collect") {
-    if (row.calc.collectText) return "扣";
-    return row.record.deposit === null ? "—" : fmt(row.calc.collect);
+    return row.record.deposit === null && !row.calc.collectText ? "—" : fmt(row.calc.collect);
   }
   return fmt(row.calc[key]);
 }
 
 export function GrainGrid({
   rows,
+  canEdit,
   filtered,
   save,
   add,
@@ -74,6 +75,8 @@ export function GrainGrid({
   onFocused,
 }: {
   rows: Row[];
+  /** false =「只能看」的帳號：只有文字，沒有輸入、新增、刪除 */
+  canEdit: boolean;
   /** 正在搜尋：合計列只算顯示出來的 */
   filtered: boolean;
   save: SaveFn;
@@ -107,7 +110,8 @@ export function GrainGrid({
               {GROUPS.map((g, i) => (
                 <th
                   key={i}
-                  colSpan={g.span}
+                  // 最後一組是「地址、刪除」；只能看時沒有刪除欄
+                  colSpan={!canEdit && i === GROUPS.length - 1 ? g.span - 1 : g.span}
                   className={`border border-line-soft px-2 py-1 text-left font-medium ${i > 0 ? "border-l-line" : ""} ${g.calc ? "bg-line-soft" : ""}`}
                 >
                   {g.label}
@@ -134,10 +138,17 @@ export function GrainGrid({
                   </th>
                 );
               })}
-              <th className="w-16 border border-line-soft border-l-line px-1 text-[13px] font-medium text-muted">刪除</th>
+              {canEdit && <th className="w-16 border border-line-soft border-l-line px-1 text-[13px] font-medium text-muted">刪除</th>}
             </tr>
           </thead>
           <tbody>
+            {rows.length === 0 && !filtered && (
+              <tr>
+                <td colSpan={COLUMNS.length + (canEdit ? 2 : 1)} className="border border-line-soft px-3 py-6 text-[16px] text-muted">
+                  這個收購點還沒有資料
+                </td>
+              </tr>
+            )}
             {rows.map((row, r) => (
               <tr key={row.record.id} className="hover:bg-brand-50/60">
                 <td className="tabular border border-line-soft bg-panel px-1 text-center text-[13px] text-muted">
@@ -170,6 +181,28 @@ export function GrainGrid({
                       key={field}
                       className={`p-0 ${cellLine(i + 1)} ${field === "collect" && row.record.collectOverride ? "bg-warn-50" : ""} ${field === "name" ? `${STICKY_NAME} z-[2] bg-white` : ""} ${c.className ?? ""}`}
                     >
+                      {!canEdit ? (
+                        field === "collect" ? (
+                          <span className="flex min-h-10 items-center justify-center gap-1.5 px-2">
+                            <input type="checkbox" checked={value !== ""} disabled aria-label={`第 ${r + 1} 列 ${row.record.name} 扣`} className="size-6 shrink-0 accent-brand-600" />
+                            <WithheldNote value={value} />
+                          </span>
+                        ) : (
+                          <div className={`min-h-10 px-2 py-2 ${c.numeric ? "text-right" : ""}`}>
+                            {field === "phone" ? splitPhones(row.record.phone).map((p, k) => <div key={k}>{p}</div>) : value || placeholder}
+                          </div>
+                        )
+                      ) : field === "collect" ? (
+                        <WithheldCell
+                          gridId={GRID_ID}
+                          row={r}
+                          col={EDIT_FIELDS.indexOf(field)}
+                          value={value}
+                          label={`第 ${r + 1} 列 ${row.record.name} 扣`}
+                          onPastEnd={r === rows.length - 1 && !filtered ? add : undefined}
+                          onCommit={(raw) => save(row.record.id, [[field, raw]])}
+                        />
+                      ) : (
                       <GridCell
                         gridId={GRID_ID}
                         row={r}
@@ -179,7 +212,6 @@ export function GrainGrid({
                         numeric={c.numeric}
                         list={c.list}
                         label={`第 ${r + 1} 列 ${c.label}`}
-                        highlight={field === "collect" && row.record.collectOverride !== null}
                         display={
                           field === "phone" ? (
                             splitPhones(row.record.phone).map((p, k) => <div key={k}>{p}</div>)
@@ -190,9 +222,11 @@ export function GrainGrid({
                         onPastEnd={r === rows.length - 1 && !filtered ? add : undefined}
                         onCommit={(raw) => save(row.record.id, [[field, raw]])}
                       />
+                      )}
                     </td>
                   );
                 })}
+                {canEdit && (
                 <td className="border border-line-soft border-l-line px-1 text-center">
                   <button
                     type="button"
@@ -203,8 +237,10 @@ export function GrainGrid({
                     刪除
                   </button>
                 </td>
+                )}
               </tr>
             ))}
+            {canEdit && (
             <tr>
               <td className="border border-line-soft bg-panel" />
               <td colSpan={COLUMNS.length + 1} className="border border-line-soft px-2 py-1">
@@ -219,6 +255,7 @@ export function GrainGrid({
                 <span className="ml-3 text-[14px] text-muted">或在最後一列按 Enter</span>
               </td>
             </tr>
+            )}
           </tbody>
           {rows.length > 0 && (
             <tfoot className="sticky bottom-0 z-10 shadow-[0_-2px_0_var(--color-line)]">
@@ -244,7 +281,7 @@ export function GrainGrid({
                 <td className="tabular px-2 text-right text-brand-700">
                   {fmt(sum((r) => (r.record.deposit === null ? 0 : r.calc.collect)))}
                 </td>
-                <td colSpan={2} />
+                <td colSpan={canEdit ? 2 : 1} />
               </tr>
             </tfoot>
           )}

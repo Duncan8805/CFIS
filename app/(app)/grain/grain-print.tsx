@@ -11,7 +11,8 @@ const amounts = (r: Row) => ({
   freight: r.calc.freight,
   prepaid: r.calc.prepaid,
   deposit: r.record.deposit,
-  collect: r.calc.collectText || r.record.deposit === null ? null : r.calc.collect,
+  // 有扣的收是 0（入簿空白也是）；沒扣而入簿還沒填的不印
+  collect: r.record.deposit === null && !r.calc.collectText ? null : r.calc.collect,
 });
 
 function SumRow({ label, s }: { label: string; s: PrintSums }) {
@@ -93,7 +94,7 @@ export function GrainPrint({ rows, siteName, periodLabel }: { rows: Row[]; siteN
                   <td className="num">{fmt(r.calc.freight)}</td>
                   <td className="num">{fmt(r.calc.prepaid)}</td>
                   <td className="num">{fmt(r.record.deposit)}</td>
-                  <td className="num">{r.calc.collectText ? "" : r.record.deposit === null ? "" : fmt(r.calc.collect)}</td>
+                  <td className="num">{fmt(amounts(r).collect)}</td>
                   <td className="small left">{r.record.address ?? ""}</td>
                 </tr>
               ))}

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/lib/db";
-import { requireUser } from "@/lib/auth/session";
+import { requireEditor, VIEWER_ERROR } from "@/lib/auth/session";
 import { CLOSED_ERROR, PERIOD_CHANGED_ERROR, getPeriodForWrite, listPeriods, periodLabel } from "@/lib/data/period";
 import { copyRoster } from "@/lib/data/roster";
 import { previousPeriod } from "@/lib/grain/roster";
@@ -14,7 +14,8 @@ import type { ActionResult } from "./grain";
  * 只有這個收購點在這一期還沒有任何資料時才會帶（公糧頁空白時的按鈕）。
  */
 export async function carryOverSite(periodId: number, siteId: number): Promise<ActionResult<{ carried: number; from: string }>> {
-  const user = await requireUser();
+  const user = await requireEditor();
+  if (!user) return { ok: false, error: VIEWER_ERROR };
   if (!Number.isInteger(siteId)) return { ok: false, error: "資料格式不正確" };
   try {
     const period = await getPeriodForWrite(periodId);

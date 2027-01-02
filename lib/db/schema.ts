@@ -85,6 +85,8 @@ export const farmers = mysqlTable(
     name: varchar("name", { length: 32 }).notNull(),
     phone: varchar("phone", { length: 100 }),
     address: varchar("address", { length: 200 }),
+    /** 地主電話（只存在名冊，公糧紀錄沒有這欄） */
+    landlordPhone: varchar("landlord_phone", { length: 100 }),
     ...timestamps,
   },
   (t) => [uniqueIndex("farmers_file_no").on(t.fileNo), index("farmers_name").on(t.name)],
@@ -187,7 +189,7 @@ export const users = mysqlTable(
     username: varchar("username", { length: 64 }).notNull(),
     displayName: varchar("display_name", { length: 64 }).notNull(),
     passwordHash: varchar("password_hash", { length: 255 }).notNull(),
-    role: mysqlEnum("role", ["admin", "staff"]).notNull().default("staff"),
+    role: mysqlEnum("role", ["admin", "staff", "viewer"]).notNull().default("staff"),
     active: boolean("active").notNull().default(true),
     /** 連續登入失敗次數；登入成功或鎖定後歸零 */
     failedLogins: int("failed_logins").notNull().default(0),

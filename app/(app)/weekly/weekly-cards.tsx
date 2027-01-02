@@ -9,7 +9,7 @@ import { fmt, type WeeklySaveFn, type WRow } from "./weekly-sheet";
 
 // 手機版週報表：一筆一張卡片，點開補日期與水分
 
-export function WeeklyCards({ rows, save }: { rows: WRow[]; save: WeeklySaveFn }) {
+export function WeeklyCards({ rows, save, canEdit }: { rows: WRow[]; save: WeeklySaveFn; canEdit: boolean }) {
   const [editingId, setEditingId] = useState<number | null>(null);
   const editing = rows.find((r) => r.row.entryId === editingId) ?? null;
 
@@ -44,7 +44,7 @@ export function WeeklyCards({ rows, save }: { rows: WRow[]; save: WeeklySaveFn }
           </li>
         ))}
       </ul>
-      {editing && <EditSheet key={editing.row.entryId} r={editing} save={save} onClose={() => setEditingId(null)} />}
+      {editing && <EditSheet key={editing.row.entryId} r={editing} save={save} canEdit={canEdit} onClose={() => setEditingId(null)} />}
     </>
   );
 }
@@ -57,7 +57,7 @@ const FORM_FIELDS: { field: WeeklyField; mode?: "numeric"; placeholder?: string;
   { field: "remark", wide: true },
 ];
 
-function EditSheet({ r, save, onClose }: { r: WRow; save: WeeklySaveFn; onClose: () => void }) {
+function EditSheet({ r, save, canEdit, onClose }: { r: WRow; save: WeeklySaveFn; canEdit: boolean; onClose: () => void }) {
   const initial = Object.fromEntries(FORM_FIELDS.map(({ field }) => [field, weeklyFieldText(r.row, field, r.defaults)])) as Record<
     WeeklyField,
     string
@@ -107,14 +107,14 @@ function EditSheet({ r, save, onClose }: { r: WRow; save: WeeklySaveFn; onClose:
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          submit();
+          if (canEdit) submit();
         }}
         className="pb-safe max-h-[88dvh] overflow-y-auto rounded-t-2xl border-t border-line bg-white p-4"
       >
         <div className="mb-1 flex items-center">
           <h2 className="text-[20px] font-bold">{r.row.name}</h2>
           <button type="button" onClick={requestClose} className="ml-auto min-h-12 rounded-full border border-field px-4 text-[17px] text-ink">
-            取消
+            {canEdit ? "取消" : "關閉"}
           </button>
         </div>
         <p className="mb-3 text-[15px] text-muted">
@@ -126,6 +126,7 @@ function EditSheet({ r, save, onClose }: { r: WRow; save: WeeklySaveFn; onClose:
               <span className="text-ink-2">{WEEKLY_LABEL[field]}</span>
               <input
                 value={draft[field]}
+                readOnly={!canEdit}
                 onChange={(e) => setDraft({ ...draft, [field]: e.target.value })}
                 inputMode={mode}
                 placeholder={placeholder}
@@ -141,13 +142,13 @@ function EditSheet({ r, save, onClose }: { r: WRow; save: WeeklySaveFn; onClose:
             {error}
           </p>
         )}
-        <button
+        {canEdit && <button
           type="submit"
           disabled={busy}
           className="mt-4 h-[52px] w-full rounded-full bg-brand-600 text-[17px] font-bold text-white disabled:opacity-50"
         >
           <BusyLabel busy={busy} busyText="儲存中…">儲存</BusyLabel>
-        </button>
+        </button>}
       </form>
     </div>
   );

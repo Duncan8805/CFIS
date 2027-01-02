@@ -12,7 +12,7 @@
 npm install
 cp .dev.vars.example .dev.vars   # 填入 TiDB 的 DATABASE_URL
 npm run db:migrate               # 建立資料表與初始資料
-npm run user:create -- <帳號> <顯示名稱> admin   # 建立登入帳號（密碼用隱藏輸入）
+npm run user:create -- <帳號> <顯示名稱> admin   # 建立登入帳號（密碼用隱藏輸入；權限 admin / staff / viewer 只能看）
 ```
 
 第一次登入後，到「設定 → 匯入 Excel」把現有的公糧 Excel 與週報表轉進來。
@@ -56,7 +56,7 @@ public/sw.js  service worker（離線快取）
 | 利 | `ROUNDDOWN(分 × 4000)`（朴子、鹿草等收購點不捨去） |
 | 運費 | `ROUNDDOWN(公斤 × 0.35)` |
 | 先付 | 利 − 運費 |
-| 收 | 入簿 − 先付（可手動改成「扣」） |
+| 收 | 入簿 − 先付（打勾「扣」時是 0） |
 | 濕稻穀折算 | 依水分查折算率表，低於 24 為 0 |
 | 濕稻穀數量 | `ROUND(公斤 ÷ 折算)` |
 

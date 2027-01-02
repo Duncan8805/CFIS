@@ -74,7 +74,8 @@ export default async function ReportsPage() {
         kg: s.kg,
         share: t.kg ? s.kg / t.kg : 0,
         deposit: s.depositMissing === s.count ? null : s.deposit,
-        collect: s.depositMissing === s.count ? null : s.collect,
+        // 全部都有扣時收是 0（入簿空白也是）
+        collect: s.depositMissing === s.count && s.collectText < s.count ? null : s.collect,
         freight: s.freight,
         perKg: per,
         low: per !== null && avgPerKg > 0 && per < avgPerKg * 0.95,
@@ -85,7 +86,7 @@ export default async function ReportsPage() {
 
   const kpis = [
     { label: "入簿總額", unit: "NT$", value: fmt(t.deposit), sub: t.depositMissing ? `${t.depositMissing} 筆入簿未填，不列入` : "" },
-    { label: "收（應收）", unit: "NT$", value: fmt(t.collect), sub: t.collectText ? `另有 ${t.collectText} 筆寫「扣」` : "", brand: true },
+    { label: "收（應收）", unit: "NT$", value: fmt(t.collect), sub: t.collectText ? `${t.collectText} 筆有扣` : "", brand: true },
     { label: "先付", unit: "NT$", value: fmt(t.prepaid), sub: `利 ${fmt(t.interest)} − 運費 ${fmt(t.freight)}` },
     { label: "運費", unit: "NT$", value: fmt(t.freight), sub: `平均每公斤 ${t.kg ? fmt(t.freight / t.kg, 2) : "—"}` },
     { label: "總公斤", value: fmt(t.kg), sub: `${fmt(t.count)} 筆・分合計 ${fmt(t.fen, 2)}` },

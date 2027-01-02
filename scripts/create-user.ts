@@ -1,5 +1,5 @@
 // 建立或重設登入帳號（直接寫入 TiDB）
-//   npm run user:create -- <帳號> <顯示名稱> [admin|staff]
+//   npm run user:create -- <帳號> <顯示名稱> [admin|staff|viewer]（viewer = 只能看）
 // 密碼用隱藏輸入；自動化時可改設環境變數 CFIS_NEW_PASSWORD。
 // 帳號已存在時會更新密碼與名稱。
 
@@ -58,8 +58,8 @@ function promptHidden(question: string): Promise<string> {
 }
 
 const [username, displayName, roleArg = "admin"] = process.argv.slice(2);
-if (!username || !displayName || !["admin", "staff"].includes(roleArg)) {
-  console.error("用法：npm run user:create -- <帳號> <顯示名稱> [admin|staff]");
+if (!username || !displayName || !["admin", "staff", "viewer"].includes(roleArg)) {
+  console.error("用法：npm run user:create -- <帳號> <顯示名稱> [admin|staff|viewer]");
   process.exit(1);
 }
 if (!process.env.DATABASE_URL) {

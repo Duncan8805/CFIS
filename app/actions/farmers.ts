@@ -6,7 +6,7 @@ import { getCalcSettings } from "@/lib/data/settings";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb, schema } from "@/lib/db";
-import { requireUser } from "@/lib/auth/session";
+import { requireEditor, requireUser, VIEWER_ERROR } from "@/lib/auth/session";
 import { farmerHistory, type FarmerHistoryRow } from "@/lib/data/farmers";
 import { getLatestPeriod } from "@/lib/data/period";
 import { FILE_NO_PATTERN } from "@/lib/grain/fields";
@@ -23,17 +23,24 @@ const FarmerSchema = z.object({
     .transform((s) => toHalfWidth(s).replace(/\s/g, "").toUpperCase())
     .refine((s) => s === "" || FILE_NO_PATTERN.test(s), "檔號是 1 個英文字母，後面接 8 或 9 碼英文或數字，例如 Q11101404")
     .transform((s) => s || null),
-  name: z.string().trim().min(1, "請填姓名").max(32),
+  name: z.string().trim().min(1, "請填姓名").max(32, "姓名太長，最多 32 個字"),
   // 全形數字轉半形，跟公糧那邊存的一致
   phone: z
     .string()
     .transform((s) => toHalfWidth(s).trim())
-    .pipe(z.string().max(100))
+    .pipe(z.string().max(100, "電話太長，最多 100 個字"))
     .transform((s) => s || null),
+  // 規則同電話。沒送這一欄（舊畫面）就不動名冊上原本的值
+  landlordPhone: z
+    .string()
+    .transform((s) => toHalfWidth(s).trim())
+    .pipe(z.string().max(100, "電話太長，最多 100 個字"))
+    .transform((s) => s || null)
+    .optional(),
   address: z
     .string()
     .transform((s) => toHalfWidth(s).trim())
-    .pipe(z.string().max(200))
+    .pipe(z.string().max(200, "地址太長，最多 200 個字"))
     .transform((s) => s || null),
 });
 export type FarmerInput = z.input<typeof FarmerSchema>;
@@ -47,7 +54,8 @@ function isDuplicate(err: unknown): boolean {
 }
 
 export async function createFarmer(input: FarmerInput): Promise<ActionResult<{ id: number }>> {
-  const user = await requireUser();
+  const user = await requireEditor();
+  if (!user) return { ok: false, error: VIEWER_ERROR };
   const parsed = FarmerSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "資料格式不正確" };
   try {
@@ -63,7 +71,7 @@ export async function createFarmer(input: FarmerInput): Promise<ActionResult<{ i
 }
 
 /** 作業中那一期有幾筆公糧紀錄用到這位農民（改電話時問要不要一起更新） */
-export async function countCurrentRecords(farmerId: number): Promise<ActionResult<{ n: number; period: string; sites: string[] }>> {
+export async function countCurrentRecords(farmerId: number): Promise<ActionResult<{ n: number; periodId: number; period: string; sites: string[] }>> {
   await requireUser();
   if (!Number.isInteger(farmerId)) return { ok: false, error: "資料格式不正確" };
   const latest = await getLatestPeriod();
@@ -74,20 +82,23 @@ export async function countCurrentRecords(farmerId: number): Promise<ActionResul
     .where(and(eq(g.farmerId, farmerId), eq(g.periodId, latest.id)));
   return {
     ok: true,
-    data: { n: rows.length, period: `${latest.rocYear} 年第 ${latest.term} 期`, sites: [...new Set(rows.map((r) => r.site))] },
+    data: { n: rows.length, periodId: latest.id, period: `${latest.rocYear} 年第 ${latest.term} 期`, sites: [...new Set(rows.map((r) => r.site))] },
   };
 }
 
 /**
  * 修改名冊上的農民。applyToCurrent = true 時，作業中那一期用到這位農民的公糧紀錄也一起改
  * （週報表備註、收款單會用新資料）；過去期別保留當時的值，因為收款單已經印出去了。
+ * periodId 是確認框上問的那一期（countCurrentRecords 回傳的）；作業中的期別換了就整個不存。
  */
 export async function updateFarmer(
   id: number,
   input: FarmerInput,
   applyToCurrent: boolean,
+  periodId?: number,
 ): Promise<ActionResult<{ updatedRecords: number }>> {
-  const user = await requireUser();
+  const user = await requireEditor();
+  if (!user) return { ok: false, error: VIEWER_ERROR };
   const parsed = FarmerSchema.safeParse(input);
   if (!parsed.success || !Number.isInteger(id)) {
     return { ok: false, error: parsed.success ? "資料格式不正確" : (parsed.error.issues[0]?.message ?? "資料格式不正確") };
@@ -102,15 +113,21 @@ export async function updateFarmer(
     if (!Object.keys(changed).length) return { ok: true, data: { updatedRecords: 0 } };
 
     const latest = await getLatestPeriod();
+    // 確認框開著時期別被新增或刪除：不能改到使用者沒同意的那一期，名冊也先不改
+    if (applyToCurrent && periodId !== latest.id) {
+      return { ok: false, error: "作業中的期別剛剛換過了，資料沒有儲存。請重新整理這一頁（按 F5）後再試。" };
+    }
     let updatedRecords = 0;
     await db.transaction(async (tx) => {
       await tx.update(f).set(changed).where(eq(f.id, id));
       // 作業中那一期已經結案的話，紀錄保留當時的值（跟過去期別一樣）
-      if (applyToCurrent && !latest.closedAt) {
+      // 地主電話只存在名冊，公糧紀錄沒有這欄
+      const { landlordPhone: _rosterOnly, ...forRecords } = changed;
+      if (applyToCurrent && !latest.closedAt && Object.keys(forRecords).length) {
         const scope = and(eq(g.farmerId, id), eq(g.periodId, latest.id));
         const [{ n }] = await tx.select({ n: count() }).from(g).where(scope);
         updatedRecords = n;
-        if (n) await tx.update(g).set({ ...changed, updatedBy: user.id }).where(scope);
+        if (n) await tx.update(g).set({ ...forRecords, updatedBy: user.id }).where(scope);
       }
       await tx.insert(schema.auditLogs).values({
         userId: user.id,
@@ -137,7 +154,7 @@ export interface FarmerHistoryItem {
   period: string;
   site: string;
   kg: number | null;
-  /** 收：計算值或手動文字（例如「扣」） */
+  /** 收：計算值（有打勾「扣」是 0；入簿還沒填是空字串） */
   collect: string;
 }
 
@@ -167,7 +184,7 @@ export async function getFarmerHistory(farmerId: number): Promise<ActionResult<F
           period: `${r.rocYear}-${r.term}`,
           site: r.site,
           kg: r.kg,
-          collect: c.collectText ?? (r.deposit === null ? "" : (c.collect ?? 0).toLocaleString("zh-TW", { maximumFractionDigits: 2 })),
+          collect: r.deposit === null && !c.collectText ? "" : c.collect.toLocaleString("zh-TW", { maximumFractionDigits: 2 }),
         };
       }),
     };

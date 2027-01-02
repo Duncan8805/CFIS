@@ -121,8 +121,12 @@ export function parseGrainWorkbook(wb: Workbook): { rows: GrainRow[]; sheets: st
       const row = ws.getRow(r);
       const get = (k: number | null) => (k ? row.getCell(k).value : null);
       const name = asText(get(nameCol));
-      if (!name || SUBTOTAL_NAMES.has(name)) continue;
+      // 系統匯出檔的合計列：「合計」寫在編號欄，姓名欄是「N 筆」
+      if (!name || SUBTOTAL_NAMES.has(name) || SUBTOTAL_NAMES.has(asText(get(codeCol)) ?? "")) continue;
       const collectRaw = plainValue(get(col("收")));
+      // 系統匯出的檔案：收是 0，扣寫在另一欄「扣」（標題要完全一樣）
+      const withheldRaw = plainValue(get(c.get("扣") ?? null));
+      const withheld = [collectRaw, withheldRaw].map((v) => (typeof v === "string" ? v.trim() : "")).find(Boolean);
       rows.push({
         sheet,
         row: r,
@@ -133,7 +137,7 @@ export function parseGrainWorkbook(wb: Workbook): { rows: GrainRow[]; sheets: st
         kg: asNumber(get(col("公斤"))),
         fen: asNumber(get(col("分"))),
         deposit: asNumber(get(col("入簿"))),
-        collectOverride: typeof collectRaw === "string" && collectRaw.trim() ? collectRaw.trim() : null,
+        collectOverride: withheld ?? null,
         excel: {
           interest: asNumber(get(col("利"))),
           freight: asNumber(get(col("運費"))),

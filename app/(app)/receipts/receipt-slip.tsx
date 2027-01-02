@@ -16,7 +16,7 @@ export interface ReceiptData {
   deposit: number | null;
   prepaid: number;
   collect: number | null;
-  /** 收 是文字（例如「扣」）時 */
+  /** 有打勾「扣」時的文字；收款單上印的收是 0，這裡只用來判斷不要略過 */
   collectText: string | null;
   interest: number;
   freight: number;
@@ -44,7 +44,7 @@ function Op({ sym }: { sym: string }) {
 }
 
 export function ReceiptSlip({ data, accounts }: { data: ReceiptData; accounts: ReceiptAccount[] }) {
-  const collect = data.collectText ?? money(data.collect);
+  const collect = money(data.collect);
   return (
     <div className="slip">
       <div className="top">

@@ -55,7 +55,7 @@ export async function getPeriodForWrite(expectedId: number): Promise<Period | nu
   return Number.isInteger(expectedId) && period.id === expectedId ? period : null;
 }
 
-export const CLOSED_ERROR = "這一期已經結案，不能修改。要改的話，請管理員到「設定 → 期別結案」解鎖。";
+export const CLOSED_ERROR = "這一期已經結案，不能修改。要改的話，請管理員到「設定 → 期別」解鎖。";
 
 /** 這些公糧紀錄裡，有沒有屬於已結案期別的（存檔、刪除前檢查） */
 export async function anyRecordClosed(recordIds: number[]): Promise<boolean> {

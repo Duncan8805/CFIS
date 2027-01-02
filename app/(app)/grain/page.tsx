@@ -27,7 +27,8 @@ export default async function GrainPage({ searchParams }: { searchParams: Promis
   ]);
 
   // 這個收購點這一期還是空的 → 看上一期有沒有名單可以帶進來
-  const prev = records.length === 0 && !period.closedAt ? previousPeriod(period, await listPeriods()) : null;
+  const canEdit = user.role !== "viewer";
+  const prev = canEdit && records.length === 0 && !period.closedAt ? previousPeriod(period, await listPeriods()) : null;
   const carryable = prev ? await countCarryable(prev.id, site.id) : 0;
 
   return (
@@ -45,6 +46,7 @@ export default async function GrainPage({ searchParams }: { searchParams: Promis
         settings={settings}
         initialRecords={records}
         farmers={farmers}
+        canEdit={canEdit}
         notice={prev && carryable > 0 && <CarryRoster periodId={period.id} siteId={site.id} siteName={site.name} from={periodLabel(prev)} count={carryable} />}
       />
     </SitePicker>

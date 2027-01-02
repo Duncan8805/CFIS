@@ -3,17 +3,18 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createUser, resetPassword, updateUser } from "@/app/actions/settings";
+import type { Role } from "@/lib/auth/session";
 import { Field, inputClass, SaveButton, Section, useSave } from "./ui";
 
 export interface UserRow {
   id: number;
   username: string;
   displayName: string;
-  role: "admin" | "staff";
+  role: Role;
   active: boolean;
 }
 
-const ROLE_LABEL = { admin: "管理員（可以匯入、改設定）", staff: "一般（輸入公糧、週報表、印收款單）" };
+const ROLE_LABEL = { admin: "管理員（可以匯入、改設定）", staff: "一般（輸入公糧、週報表、印收款單）", viewer: "只能看" };
 
 export function SettingsUsers({ users, currentUserId }: { users: UserRow[]; currentUserId: number }) {
   return (
@@ -61,6 +62,7 @@ function UserForm({ initial, isSelf }: { initial: UserRow; isSelf: boolean }) {
           >
             <option value="admin">{ROLE_LABEL.admin}</option>
             <option value="staff">{ROLE_LABEL.staff}</option>
+            <option value="viewer">{ROLE_LABEL.viewer}</option>
           </select>
         </Field>
       </div>
@@ -155,6 +157,7 @@ function NewUserForm() {
           <select className={inputClass} value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as UserRow["role"] })}>
             <option value="staff">{ROLE_LABEL.staff}</option>
             <option value="admin">{ROLE_LABEL.admin}</option>
+            <option value="viewer">{ROLE_LABEL.viewer}</option>
           </select>
         </Field>
         <Field label="密碼（至少 8 個字元）">

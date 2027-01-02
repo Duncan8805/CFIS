@@ -51,8 +51,8 @@ describe("匯出 Excel 的工作表", () => {
   it("公糧那一列的利、運費、先付、收跟公糧表的公式一樣", () => {
     const [, grain] = buildExport(input([rec()]));
     // 利 0.5×4000=2000、運費 1000×0.35=350、先付 1650、收 5000−1650=3350
-    expect(grain.rows[0]).toEqual(["1", "Q11101404", "王小明", "0912345678", "嘉義縣", 800, 200, 1000, 0.5, 2000, 350, 1650, 5000, 3350]);
-    expect(grain.totals?.slice(7)).toEqual([1000, 0.5, 2000, 350, 1650, 5000, 3350]);
+    expect(grain.rows[0]).toEqual(["1", "Q11101404", "王小明", "0912345678", "嘉義縣", 800, 200, 1000, 0.5, 2000, 350, 1650, 5000, 3350, null]);
+    expect(grain.totals?.slice(7)).toEqual([1000, 0.5, 2000, 350, 1650, 5000, 3350, null]);
   });
 
   it("每一列的欄位數跟標題一樣多", () => {
@@ -61,11 +61,18 @@ describe("匯出 Excel 的工作表", () => {
     }
   });
 
-  it("收 寫「扣」就出文字；入簿沒填就留空白，都不算進合計", () => {
+  it("有扣的收是 0、扣欄寫原文字；入簿沒填（沒扣）就留空白", () => {
     const [summary, grain] = buildExport(input([rec({ collectOverride: "5/24扣" }), rec({ deposit: null }), rec()]));
-    expect(grain.rows.map((r) => r[13])).toEqual(["5/24扣", null, 3350]);
+    expect(grain.columns[14].header).toBe("扣");
+    expect(grain.rows.map((r) => r[13])).toEqual([0, null, 3350]);
+    expect(grain.rows.map((r) => r[14])).toEqual(["5/24扣", null, null]);
     expect(grain.totals?.[13]).toBe(3350);
     expect(summary.rows[0]).toEqual(["東石珍", 3, 3000, 1.5, 6000, 1050, 4950, 10000, 3350, 1]);
+  });
+
+  it("有扣、入簿空白的收也是 0", () => {
+    const [, grain] = buildExport(input([rec({ collectOverride: "扣", deposit: null })]));
+    expect(grain.rows[0].slice(12)).toEqual([null, 0, "扣"]);
   });
 
   it("不捨去的收購點保留小數，個別紀錄可以自己指定", () => {

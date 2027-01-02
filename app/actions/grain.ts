@@ -3,7 +3,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "@/lib/db";
-import { requireUser } from "@/lib/auth/session";
+import { requireEditor, VIEWER_ERROR } from "@/lib/auth/session";
 import { CLOSED_ERROR, PERIOD_CHANGED_ERROR, getPeriodForWrite } from "@/lib/data/period";
 import { grainColumns } from "@/lib/data/grain";
 import { resolveFarmer } from "@/lib/data/farmers";
@@ -78,7 +78,8 @@ export async function createGrainRecord(
 ): Promise<ActionResult<GrainRecordDto>> {
   const patch = PatchSchema.safeParse(initial);
   // 登入身分和期別一起查，少等一趟
-  const [user, period] = await Promise.all([requireUser(), getPeriodForWrite(periodId)]);
+  const [user, period] = await Promise.all([requireEditor(), getPeriodForWrite(periodId)]);
+  if (!user) return { ok: false, error: VIEWER_ERROR };
   if (!patch.success || !Number.isInteger(siteId)) return { ok: false, error: "資料格式不正確" };
   if (!period) return { ok: false, error: PERIOD_CHANGED_ERROR };
   if (period.closedAt) return { ok: false, error: CLOSED_ERROR };
@@ -116,8 +117,9 @@ export async function createGrainRecord(
 /** 修改一筆的部分欄位；修改紀錄存「改之前 → 改之後」 */
 export async function updateGrainRecord(id: number, input: GrainPatch): Promise<ActionResult<GrainRecordDto>> {
   const patch = PatchSchema.safeParse(input);
-  // 登入身分和原本的資料一起查，少等一趟（沒登入時 requireUser 會直接導去登入頁）
-  const [user, found] = await Promise.all([requireUser(), Number.isInteger(id) ? safely("fetchRecord", fetchRecord(id)) : null]);
+  // 登入身分和原本的資料一起查，少等一趟（沒登入時 requireEditor 會直接導去登入頁）
+  const [user, found] = await Promise.all([requireEditor(), Number.isInteger(id) ? safely("fetchRecord", fetchRecord(id)) : null]);
+  if (!user) return { ok: false, error: VIEWER_ERROR };
   if (!patch.success || !Number.isInteger(id)) return { ok: false, error: "資料格式不正確" };
   if (found === undefined) return { ok: false, error: "儲存失敗，請再試一次" };
   if (!Object.keys(patch.data).length) {
@@ -152,7 +154,8 @@ export async function updateGrainRecord(id: number, input: GrainPatch): Promise<
 
 /** 刪除一筆；週報表那一筆會跟著刪除 */
 export async function deleteGrainRecord(id: number): Promise<ActionResult<null>> {
-  const [user, found] = await Promise.all([requireUser(), Number.isInteger(id) ? safely("fetchRecord", fetchRecord(id)) : null]);
+  const [user, found] = await Promise.all([requireEditor(), Number.isInteger(id) ? safely("fetchRecord", fetchRecord(id)) : null]);
+  if (!user) return { ok: false, error: VIEWER_ERROR };
   if (!Number.isInteger(id)) return { ok: false, error: "資料格式不正確" };
   if (found === undefined) return { ok: false, error: "刪除失敗，請再試一次" };
   const db = getDb();

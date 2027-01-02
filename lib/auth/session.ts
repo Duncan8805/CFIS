@@ -7,11 +7,14 @@ import { getDb, schema } from "@/lib/db";
 export const SESSION_COOKIE = "cfis_session";
 const SESSION_DAYS = 30;
 
+/** admin 管理員、staff 一般、viewer 只能看 */
+export type Role = "admin" | "staff" | "viewer";
+
 export interface CurrentUser {
   id: number;
   username: string;
   displayName: string;
-  role: "admin" | "staff";
+  role: Role;
 }
 
 function randomToken(): string {
@@ -69,6 +72,17 @@ export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   return user;
+}
+
+export const VIEWER_ERROR = "你的帳號只能看，不能修改";
+
+/**
+ * 會寫資料的 server action 用。「只能看」的帳號回 null，action 要回 { ok: false, error: VIEWER_ERROR }。
+ * 不用 throw：正式環境的 server action 丟錯誤，畫面拿不到訊息。
+ */
+export async function requireEditor(): Promise<CurrentUser | null> {
+  const user = await requireUser();
+  return user.role === "viewer" ? null : user;
 }
 
 /** 只有管理員能做的事（匯入、設定） */

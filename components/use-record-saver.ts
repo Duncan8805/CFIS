@@ -12,7 +12,7 @@ export const SAVE_FAILED_MESSAGE = "沒存到：網路可能斷了，請再按�
  * - 先更新畫面，再送到伺服器
  * - 同一列的存檔排隊送出
  * - 還沒確認的欄位疊在伺服器回應上面，避免較早的回應把後來打的值蓋掉
- * - 失敗（含網路斷線）時只還原這次改的欄位，表格顯示的一律是真的存進去的值；
+ * - 失敗（含網路斷線）時只還原這次改的欄位，還原成最後一次伺服器確認過的值（不是還沒存成功的畫面值）；
  *   使用者打的字留在格子／編輯視窗裡並標成「沒存到」，不會不見
  */
 export function useRecordSaver<T extends object, P extends object>({
@@ -32,6 +32,8 @@ export function useRecordSaver<T extends object, P extends object>({
   rowsRef.current = rows;
   const queues = useRef(new Map<number, Promise<unknown>>());
   const pending = useRef(new Map<number, Partial<P>>());
+  /** 每一列最後一次確認存進去的內容 */
+  const confirmed = useRef(new Map<number, T>());
 
   // 伺服器送來新的資料（例如按「上一頁」回來後重新整理）就換上去；
   // 還有沒存完的就先不換，免得把正在存的值蓋掉
@@ -55,6 +57,8 @@ export function useRecordSaver<T extends object, P extends object>({
       const current = rowsRef.current.find((r) => idOf(r) === id);
       if (!current) return "找不到這筆資料";
 
+      // 沒有在存的時候，畫面上的就是存進去的；排隊中的畫面值還沒確認，不能拿來還原
+      if (!queues.current.has(id)) confirmed.current.set(id, current);
       pending.current.set(id, { ...pending.current.get(id), ...patch });
       setRows((rs) => rs.map((r) => (idOf(r) === id ? { ...r, ...patch } : r)));
       markSaving(id, true);
@@ -65,6 +69,7 @@ export function useRecordSaver<T extends object, P extends object>({
       let result: Result<T>;
       try {
         result = await job;
+        if (result.ok) confirmed.current.set(id, result.data);
       } catch {
         // 網路斷了、伺服器沒回應：當作沒存到，不要讓畫面一直停在「儲存中」
         result = { ok: false, error: SAVE_FAILED_MESSAGE };
@@ -81,7 +86,8 @@ export function useRecordSaver<T extends object, P extends object>({
       pending.current.set(id, stillPending as Partial<P>);
 
       if (!result.ok) {
-        const revert = Object.fromEntries(Object.keys(patch).map((k) => [k, current[k as keyof T]]));
+        const saved = confirmed.current.get(id) ?? current;
+        const revert = Object.fromEntries(Object.keys(patch).map((k) => [k, saved[k as keyof T]]));
         setRows((rs) => rs.map((r) => (idOf(r) === id ? { ...r, ...revert, ...stillPending } : r)));
         onError(result.error);
         return result.error;

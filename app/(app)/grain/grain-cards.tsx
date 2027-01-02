@@ -13,7 +13,9 @@ import {
   type EditableField,
   type GrainRecordDto,
 } from "@/lib/grain/fields";
+import { markUnsure } from "@/lib/grain/edit";
 import { fmt, type Row, type SaveFn } from "./grain-sheet";
+import { WithheldNote } from "./withheld-cell";
 
 // 手機版：一筆一張卡片，點開來編輯（欄位照農會核定通知單的順序，邊打邊算）
 
@@ -21,6 +23,8 @@ type Preview = (record: GrainRecordDto) => ReturnType<typeof calcGrain>;
 
 export function GrainCards({
   rows,
+  canEdit,
+  filtered,
   save,
   add,
   adding,
@@ -28,6 +32,10 @@ export function GrainCards({
   preview,
 }: {
   rows: Row[];
+  /** false =「只能看」的帳號：點開只能看，沒有新增、儲存、刪除 */
+  canEdit: boolean;
+  /** 正在搜尋（搜不到不算收購點沒資料） */
+  filtered: boolean;
   save: SaveFn;
   add: () => Promise<GrainRecordDto | null>;
   /** 正在新增一筆（等伺服器回來） */
@@ -42,6 +50,7 @@ export function GrainCards({
   return (
     <>
       <ul className="flex flex-col overflow-hidden rounded-xl bg-white">
+        {rows.length === 0 && !filtered && <li className="p-6 text-center text-[16px] text-muted">這個收購點還沒有資料</li>}
         {rows.map((row, i) => (
           <li key={row.record.id} className="border-b border-line-soft last:border-b-0">
             <button
@@ -67,9 +76,10 @@ export function GrainCards({
                   ))}
                 </span>
                 <span className="ml-auto shrink-0">
+                  {row.calc.collectText && <span className="mr-2 font-bold text-warn-700">{row.calc.collectText}</span>}
                   收{" "}
                   <b className={`tabular ${row.calc.collectText ? "text-warn-700" : "text-brand-700"}`}>
-                    {row.calc.collectText ?? (row.record.deposit === null ? "—" : fmt(row.calc.collect))}
+                    {row.record.deposit === null && !row.calc.collectText ? "—" : fmt(row.calc.collect)}
                   </b>
                 </span>
               </span>
@@ -77,7 +87,7 @@ export function GrainCards({
           </li>
         ))}
       </ul>
-      <button
+      {canEdit && <button
         type="button"
         onClick={async () => {
           const created = await add();
@@ -87,12 +97,13 @@ export function GrainCards({
         className="mt-3 min-h-12 w-full rounded-lg border border-dashed border-brand-600 bg-white text-[17px] font-bold text-brand-700 disabled:opacity-60"
       >
         {adding ? "新增中…" : "＋ 新增一筆"}
-      </button>
+      </button>}
 
       {editing && (
         <EditSheet
           key={editing.record.id}
           row={editing}
+          canEdit={canEdit}
           save={save}
           preview={preview}
           onClose={() => setEditingId(null)}
@@ -112,12 +123,14 @@ const inputBase =
 
 function EditSheet({
   row,
+  canEdit,
   save,
   preview,
   onClose,
   onDelete,
 }: {
   row: Row;
+  canEdit: boolean;
   save: SaveFn;
   preview: Preview;
   onClose: () => void;
@@ -130,6 +143,8 @@ function EditSheet({
   const [draft, setDraft] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // 送出後不知道有沒有存到的欄位（網路斷了）：下次儲存一律再送
+  const unsure = useRef(new Set<EditableField>());
   // 改過還沒存、或正在存：不能一碰背景就關掉
   const dirty = busy || FIELDS.some((f) => draft[f] !== initial[f]);
   useUnsavedGuard(dirty);
@@ -156,7 +171,7 @@ function EditSheet({
   const c = preview(live);
 
   const submit = async () => {
-    const changed = FIELDS.filter((field) => draft[field] !== initial[field]).map(
+    const changed = FIELDS.filter((field) => draft[field] !== initial[field] || unsure.current.has(field)).map(
       (field) => [field, draft[field]] as [EditableField, string],
     );
     if (!changed.length) return onClose();
@@ -171,8 +186,10 @@ function EditSheet({
       setBusy(false);
     }
     // 沒存到：視窗留著、打的字都還在，可以再按一次儲存
-    if (err) setError(err);
-    else onClose();
+    if (err) {
+      markUnsure(unsure.current, changed, initial, err === SAVE_FAILED_MESSAGE);
+      setError(err);
+    } else onClose();
   };
 
   const field = (f: EditableField, label: string, opts: { mode?: "numeric" | "decimal" | "tel"; list?: string; big?: boolean; strong?: boolean; placeholder?: string } = {}) => (
@@ -180,6 +197,7 @@ function EditSheet({
       {label}
       <input
         value={draft[f]}
+        readOnly={!canEdit}
         onChange={(e) => setDraft({ ...draft, [f]: e.target.value })}
         inputMode={opts.mode}
         list={opts.list}
@@ -195,18 +213,18 @@ function EditSheet({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          submit();
+          if (canEdit) submit();
         }}
         className="pb-safe flex max-h-[92dvh] flex-col gap-3.5 overflow-y-auto rounded-t-2xl border-t border-line bg-white px-4 pb-5 pt-2.5"
       >
         <div className="h-[5px] w-10 self-center rounded-full bg-field" />
         <div className="flex items-center gap-2">
           <div className="min-w-0 flex-1">
-            <div className="text-[14px] text-muted">{row.record.name ? "編輯" : "新增一筆"}</div>
+            <div className="text-[14px] text-muted">{!canEdit ? "查看" : row.record.name ? "編輯" : "新增一筆"}</div>
             <h2 className="truncate text-[22px] font-bold">{draft.name || "（還沒有姓名）"}</h2>
           </div>
           <button type="button" onClick={requestClose} className="min-h-12 rounded-lg border border-field px-4 text-[17px] text-ink">
-            取消
+            {canEdit ? "取消" : "關閉"}
           </button>
         </div>
 
@@ -226,7 +244,21 @@ function EditSheet({
           </div>
           {field("fen", "分（核定面積）", { mode: "decimal", big: true })}
           {field("deposit", "入簿", { mode: "numeric", big: true, placeholder: "農會撥款後再填" })}
-          {field("collect", "扣", { placeholder: "沒有扣就空白" })}
+          <label className="flex flex-col gap-1 text-[15px] text-ink-2">
+            扣
+            <span className="flex h-12 cursor-pointer items-center gap-2.5">
+              <input
+                type="checkbox"
+                aria-label={`${draft.name} 扣`}
+                checked={draft.collect !== ""}
+                disabled={!canEdit}
+                // 取消再打勾還原原文字（例如「5/24扣」）
+                onChange={(e) => setDraft({ ...draft, collect: e.target.checked ? initial.collect || "扣" : "" })}
+                className="size-7 shrink-0 accent-brand-600"
+              />
+              <WithheldNote value={draft.collect} />
+            </span>
+          </label>
         </div>
 
         <section aria-label="即時計算" className="tabular flex flex-col gap-2 rounded-lg border border-line bg-calc px-3.5 py-3">
@@ -243,7 +275,7 @@ function EditSheet({
                 : `公斤 ${fmt(live.kg) || "—"}`}
             </span>
             <span className={`shrink-0 whitespace-nowrap text-[17px] font-bold ${c.collectText ? "text-warn-700" : live.deposit === null ? "text-muted" : "text-brand-700"}`}>
-              {c.collectText ? `收：${c.collectText}` : live.deposit === null ? "收：填入簿後計算" : `收 ${fmt(c.collect)}`}
+              {c.collectText ? `收 ${fmt(c.collect)}（有扣）` : live.deposit === null ? "收：填入簿後計算" : `收 ${fmt(c.collect)}`}
             </span>
           </div>
         </section>
@@ -261,7 +293,7 @@ function EditSheet({
             {error}
           </p>
         )}
-        <div className="flex gap-2.5">
+        {canEdit && <div className="flex gap-2.5">
           <button type="button" onClick={onDelete} className="h-[52px] rounded-full border border-red-300 bg-white px-4 text-[17px] font-medium text-red-700">
             刪除
           </button>
@@ -272,7 +304,7 @@ function EditSheet({
           >
             <BusyLabel busy={busy} busyText="儲存中…">儲存</BusyLabel>
           </button>
-        </div>
+        </div>}
       </form>
     </div>
   );
